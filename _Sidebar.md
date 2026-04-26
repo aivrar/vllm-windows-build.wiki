@@ -16,7 +16,7 @@
 - [Troubleshooting](Troubleshooting)
 
 #### Releases
-- [v0.19.0-win](https://github.com/rookiemann/vllm-windows-build/releases/tag/v0.19.0-win) (latest)
-- [v0.17.1-win](https://github.com/rookiemann/vllm-windows-build/releases/tag/v0.17.1-win)
-- [v0.14.2-win](https://github.com/rookiemann/vllm-windows-build/releases/tag/v0.14.2-win)
-- [All releases](https://github.com/rookiemann/vllm-windows-build/releases)
+- [v0.19.0-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.19.0-win) (latest)
+- [v0.17.1-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.17.1-win)
+- [v0.14.2-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.14.2-win)
+- [All releases](https://github.com/aivrar/vllm-windows-build/releases)

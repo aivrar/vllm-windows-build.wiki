@@ -4,7 +4,7 @@
 with full CUDA + Triton + Multi-TurboQuant KV cache compression. No WSL,
 no Docker, no Linux VM.**
 
-The current release is **vLLM 0.19.0 for Windows** ([download](https://github.com/rookiemann/vllm-windows-build/releases/latest)).
+The current release is **vLLM 0.19.0 for Windows** ([download](https://github.com/aivrar/vllm-windows-build/releases/latest)).
 It ships:
 
 - Pre-built wheel for Python 3.10 + PyTorch 2.10.0 + CUDA 12.6
@@ -20,7 +20,7 @@ It ships:
 
 | | |
 |---|---|
-| 📦 **[Latest release](https://github.com/rookiemann/vllm-windows-build/releases/latest)** | Pre-built wheel — just download and `pip install` |
+| 📦 **[Latest release](https://github.com/aivrar/vllm-windows-build/releases/latest)** | Pre-built wheel — just download and `pip install` |
 | 🚀 [Install](Install) | One-click installer or wheel install in your own venv |
 | 📖 [Usage](Usage) | Python embedding + OpenAI HTTP server |
 | 🎯 [Multi-TurboQuant](Multi-TurboQuant) | All 6 KV cache compression methods |
@@ -33,9 +33,9 @@ It ships:
 
 | Release | vLLM | PyTorch | KV compression | Date |
 |---|---|---|---|---|
-| **[v0.19.0-win](https://github.com/rookiemann/vllm-windows-build/releases/tag/v0.19.0-win)** | 0.19.0 | 2.10.0+cu126 | Multi-TurboQuant (6 methods) + fp8 | 2026-04-12 |
-| [v0.17.1-win](https://github.com/rookiemann/vllm-windows-build/releases/tag/v0.17.1-win) | 0.17.1 | 2.10.0+cu126 | TurboQuant (2 recipes) | 2026-03-21 |
-| [v0.14.2-win](https://github.com/rookiemann/vllm-windows-build/releases/tag/v0.14.2-win) | 0.14.2 | 2.9.1+cu126 | fp8 only | 2026-02-28 |
+| **[v0.19.0-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.19.0-win)** | 0.19.0 | 2.10.0+cu126 | Multi-TurboQuant (6 methods) + fp8 | 2026-04-12 |
+| [v0.17.1-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.17.1-win) | 0.17.1 | 2.10.0+cu126 | TurboQuant (2 recipes) | 2026-03-21 |
+| [v0.14.2-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.14.2-win) | 0.14.2 | 2.9.1+cu126 | fp8 only | 2026-02-28 |
 
 ## At a glance
 
@@ -103,7 +103,7 @@ integrated feature, not an external monkeypatch.
 
 ## See also
 
-- [Main repo on GitHub](https://github.com/rookiemann/vllm-windows-build)
+- [Main repo on GitHub](https://github.com/aivrar/vllm-windows-build)
 - [vLLM upstream](https://github.com/vllm-project/vllm)
-- [Multi-TurboQuant library](https://github.com/rookiemann/multi-turboquant)
+- [Multi-TurboQuant library](https://github.com/aivrar/multi-turboquant)
 - [triton-windows](https://github.com/triton-lang/triton-windows)

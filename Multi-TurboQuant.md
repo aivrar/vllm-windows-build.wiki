@@ -2,7 +2,7 @@
 
 vLLM v0.19.0 on Windows ships with integrated support for six KV cache
 compression methods from the
-[Multi-TurboQuant](https://github.com/rookiemann/multi-turboquant)
+[Multi-TurboQuant](https://github.com/aivrar/multi-turboquant)
 library:
 
 | Method | Bits | Family | Calibration | Notes |
@@ -179,7 +179,7 @@ The expected output is a table where every method shows `DIFFERS` from
 FP16 and `UNIQUE` from the others. If any method shows `IDENTICAL
 (placebo!)`, the dispatch is broken.
 
-See [tests/README.md](https://github.com/rookiemann/vllm-windows-build/blob/master/tests/README.md) for details on each test
+See [tests/README.md](https://github.com/aivrar/vllm-windows-build/blob/master/tests/README.md) for details on each test
 script and what it verifies.
 
 ---
@@ -188,4 +188,4 @@ script and what it verifies.
 
 - [Benchmarks](Benchmarks) — full performance numbers
 - [Architecture](Architecture) — how the cache layout works
-- [Multi-TurboQuant](https://github.com/rookiemann/multi-turboquant) — the upstream library
+- [Multi-TurboQuant](https://github.com/aivrar/multi-turboquant) — the upstream library

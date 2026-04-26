@@ -2,7 +2,7 @@
 
 All numbers below are from the same hardware running the same model with
 the same settings, varying only `kv_cache_dtype`. Source data is in
-[tests/](https://github.com/rookiemann/vllm-windows-build/tree/master/tests/).
+[tests/](https://github.com/aivrar/vllm-windows-build/tree/master/tests/).
 
 ## Hardware
 
