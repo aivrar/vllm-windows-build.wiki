@@ -1,9 +1,10 @@
 # Multi-TurboQuant KV cache compression
 
-vLLM v0.19.0 on Windows ships with integrated support for six KV cache
-compression methods from the
+vLLM v0.25.1 on Windows ships with integrated support for ten KV cache
+compression methods: six local
 [Multi-TurboQuant](https://github.com/aivrar/multi-turboquant)
-library:
+methods plus four upstream TurboQuant variants. This page focuses on
+the six local methods:
 
 | Method | Bits | Family | Calibration | Notes |
 |---|---|---|---|---|
@@ -26,7 +27,7 @@ llm = LLM(
 )
 ```
 
-The methods can also be selected via the v0.19.0 OpenAI server's
+The methods can also be selected via the OpenAI server's
 `--kv-cache-dtype` command-line flag.
 
 ---
@@ -108,7 +109,9 @@ In general:
 - The **3-bit / 2-bit** variants have visible noise — outputs may
   diverge from the baseline early.
 - The **4-bit** variants (`isoquant4`, `planarquant4`) stay much closer
-  to the baseline. They're the safe default for most workloads.
+  to the baseline. They are the quality-first choices among the local TQ
+  methods, but their current unfused fallback is intended for offline or
+  memory-constrained workloads rather than latency-sensitive serving.
 - `turboquant35` uses calibrated outlier dimensions (currently the
   fixed "first N dims as outliers" — calibrated metadata via
   `multi_turboquant.calibration` would improve quality further).
@@ -179,7 +182,7 @@ The expected output is a table where every method shows `DIFFERS` from
 FP16 and `UNIQUE` from the others. If any method shows `IDENTICAL
 (placebo!)`, the dispatch is broken.
 
-See [tests/README.md](https://github.com/aivrar/vllm-windows-build/blob/master/tests/README.md) for details on each test
+See the [test documentation](https://github.com/aivrar/vllm-windows-build/blob/master/tests/README.md) for details on each test
 script and what it verifies.
 
 ---

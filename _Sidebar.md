@@ -1,22 +1,28 @@
 ### vllm-windows-build
 
-**[🏠 Home](Home)**
+**[Home](Home)**
 
 #### Getting started
+
 - [Install](Install)
 - [Usage](Usage)
 - [Build from source](Build)
 
-#### Multi-TurboQuant
-- [How it works](Multi-TurboQuant)
+#### KV cache
+
+- [Windows KV Offload](Windows-KV-Offload)
+- [Multi-TurboQuant](Multi-TurboQuant)
 - [Benchmarks](Benchmarks)
 
 #### Reference
+
 - [Architecture](Architecture)
 - [Troubleshooting](Troubleshooting)
+- [Main repository](https://github.com/aivrar/vllm-windows-build)
 
 #### Releases
-- [v0.19.0-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.19.0-win) (latest)
-- [v0.17.1-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.17.1-win)
-- [v0.14.2-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.14.2-win)
+
+- [v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128) (latest)
+- [v0.24.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.24.0-win-cu128)
+- [v0.23.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.23.0-win-cu128)
 - [All releases](https://github.com/aivrar/vllm-windows-build/releases)

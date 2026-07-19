@@ -1,197 +1,163 @@
 # Architecture
 
-How the v0.19.0 Windows build hangs together — what each piece does
-and why it exists.
+How the v0.25.1 Windows build hangs together and what each piece owns.
 
-## Repository layout
+## Repository Layout
 
-```
+```text
 vllm-windows-build/
-├── README.md                 ← entry point
-├── vllm-windows-v3.patch     ← the unified diff (33 files, ~1640 lines)
-├── patches/
-│   └── multi_turboquant_kv.py  ← reference copy of the new file in the patch
-├── build.bat                 ← from-source build (apply patch + pip install -e .)
-├── run_build.bat             ← convenience wrapper that sets VS / CUDA env vars
-├── install.bat               ← pre-built wheel installer (Python embedded)
-├── launch.bat                ← interactive model launcher
-├── build_wheel.py            ← packages compiled vllm-source/ into a .whl
-├── vllm_launcher.py          ← OpenAI-compatible HTTP server
-├── dist-v3/
-│   └── vllm-0.19.0+cu126-cp310-cp310-win_amd64.whl  ← release artifact
-├── tests/                    ← end-to-end test scripts
-│   ├── README.md
-│   ├── test_v19.py
-│   ├── test_tq_real.py
-│   └── test_tq_thorough.py
-└── docs/                     ← this directory
-    ├── install.md
-    ├── build.md
-    ├── turboquant.md
-    ├── benchmarks.md
-    ├── troubleshooting.md
-    └── architecture.md       ← (you are here)
+  README.md
+  VLLM.md
+  vllm-windows-v9.patch
+  build.bat
+  run_build.bat
+  install.bat
+  launch.bat
+  verify_artifact.py
+  verify_bootstrap.ps1
+  expand_zip.ps1
+  verify_install.py
+  engine_dispatcher.py
+  assemble_wheel_cu128_v0.25.1.py
+  vllm_launcher.py
+  dist-v9/
+    vllm-0.25.1+cu128-cp313-cp313-win_amd64.whl
+  docs/
+  tests/
 ```
 
-## Three layers
+## Layer 1: Windows Compatibility Patch
 
-### Layer 1: the Windows compatibility patch
+`vllm-windows-v9.patch` is a unified diff against upstream
+`vllm-project/vllm` tag `v0.25.1`.
 
-`vllm-windows-v3.patch` is the *only* thing in this repo that touches
-the upstream vLLM source. It exists because every version of vLLM
-needs roughly the same set of fixes to compile on MSVC and run on
-Windows runtime, and shipping it as a single diff against an upstream
-tag makes the changes auditable and rebaseable.
+Main categories:
 
-Categories (more detail in [Build](Build)):
+- Build system: MSVC/CUDA flags, CUDA 12.8 paths, CUTLASS patching, and
+  skips for Linux-only optional extensions, plus Windows-safe generated
+  FlashAttention Python-file copy-back.
+- CUDA kernels: MSVC compatibility for GCC-only syntax and generated
+  selector depth.
+- Runtime Python: Windows multiprocessing, event-loop, networking,
+  safetensors, and FakeProcessGroup fallbacks.
+- Rust artifacts: packaging for `vllm-rs.exe` and `_rust_tool_parser.pyd`.
+- Multi-TurboQuant: six local KV-cache compression methods carried
+  alongside the four upstream TurboQuant variants.
+- KV offload: Windows-safe DMA, shared mmap, filesystem I/O/cache paths,
+  native `fs_io_C.pyd`, CPU LRU/ARC, and tiered persistent storage.
 
-1. **Build system** — CMake CUDA toolkit forcing, MSVC preprocessor
-   flags, Ninja generator detection
-2. **CUDA kernels** — MSVC compatibility for things gcc accepts:
-   keyword operators, designated initializers, `__builtin_clz`,
-   variable templates with attributes, `__attribute__((aligned))`,
-   nested constexpr lambdas, deeply nested `else if` chains
-3. **Runtime Python** — `fcntl` → `msvcrt`, ZMQ IPC → TCP, fork →
-   spawn, NCCL/Gloo → FakeProcessGroup with FileStore, `SO_REUSEPORT`
-   guards
-4. **Multi-TurboQuant integration** — adds 6 KV cache dtypes and the
-   dispatch helper
+See [Build from source](Build) for the current build flow.
 
-### Layer 2: vllm_launcher.py + serve.py
+The wheel assembler overlays generated FlashAttention Python modules from
+the fetched dependency when needed and refuses to produce an artifact if
+the rotary or CuteDSL payload is incomplete. `tests/test_wheel_contents.py`
+then validates every ZIP member against wheel RECORD before release.
 
-vLLM v0.19.0 ships an OpenAI-compatible server (`vllm serve`), but on
-Windows it depends on `uvloop` (Linux-only) and uses the multiprocess
-ZMQ engine which is unreliable on Windows.
+## Layer 2: Portable Installer
 
-`vllm_launcher.py` is a thin Windows-friendly replacement:
-- Stubs out `uvloop` before importing vLLM
-- Uses `InprocClient` (single process, no ZMQ)
-- Implements `/v1/chat/completions` (streaming + non-streaming) and
-  `/v1/models`
-- Supports tool calling via parsed `<tool_call>` tags
+`install.bat` provides the no-compiler path:
 
-It's a single 30 KB file. You can swap it for the upstream `vllm
-serve` once vLLM upstream supports Windows out of the box.
+1. Downloads embedded Python 3.13.14 and verifies its exact size and SHA-256.
+2. Adds CPython development files (`Include\Python.h` and
+   `libs\python313.lib`) from the Python NuGet package for Triton's
+   runtime CUDA helper compilation.
+3. Installs PyTorch 2.11.0+cu128 and `triton-windows`.
+4. Verifies and installs the v0.25.1+cu128 wheel, the pinned Multi-TurboQuant
+   wheel, and structured-output backends.
+   Artifacts are downloaded through `.part` files and the install marker stores
+   both release SHA-256 values only after the full runtime check succeeds.
+5. Verifies both `import vllm` and Triton's CUDA driver path.
 
-### Layer 3: Multi-TurboQuant KV cache compression
+Before Python exists, `verify_bootstrap.ps1` computes SHA-256 through .NET and
+`expand_zip.ps1` extracts archives through `System.IO.Compression`. This avoids
+PowerShell module cmdlets that are absent in some Windows environments; the ZIP
+helper also rejects entries that escape the destination directory.
 
-The TQ integration is the meat of this v0.19.0 release. The flow:
+`launch.bat` checks the exact marker hash plus Python, native/Rust,
+FlashAttention, model-module, dependency, and Triton development files before
+starting the server.
+If anything is incomplete, it reruns `install.bat`.
 
-```
-                        ┌──────────────────────────┐
-   user code            │  LLM(kv_cache_dtype=     │
-                        │       'isoquant3')       │
-                        └────────────┬─────────────┘
-                                     │
-                                     ▼
-                        ┌──────────────────────────┐
-   vllm config          │  CacheDType Literal      │
-                        │  + STR_DTYPE_TO_TORCH    │
-                        │    → torch.uint8         │
-                        └────────────┬─────────────┘
-                                     │
-                                     ▼
-                        ┌──────────────────────────┐
-   vllm kv allocation   │  AttentionSpec           │
-                        │    dtype=uint8           │
-                        │    page_size halved      │
-                        │  → KV cache buffer       │
-                        │    is 1/2 the size       │
-                        └────────────┬─────────────┘
-                                     │
-                                     ▼
-                        ┌──────────────────────────┐
-   per cache write     │  TritonAttentionImpl     │
-                        │    .do_kv_cache_update   │
-                        │      ↓                   │
-                        │  multi_turboquant_kv.    │
-                        │    tq_write_kv_cache     │
-                        │      ↓                   │
-                        │  multi_turboquant.       │
-                        │    {iso/planar/turbo}    │
-                        │    .encode()             │
-                        │      → packed uint8      │
-                        │      ↓                   │
-                        │  scatter to cache slots  │
-                        └──────────────────────────┘
+For wheel installs, both scripts prefer Triton's bundled CUDA helper
+toolkit when it is present, avoiding accidental use of an incompatible
+system `CUDA_PATH`.
 
-                        ┌──────────────────────────┐
-   per attention call  │  TritonAttentionImpl     │
-                        │    .forward              │
-                        │      ↓                   │
-                        │  multi_turboquant_kv.    │
-                        │    tq_decode_active_     │
-                        │    blocks                │
-                        │      ↓                   │
-                        │  gather active blocks    │
-                        │  decode to fp16          │
-                        │  remap block_table       │
-                        │      ↓                   │
-                        │  unified_attention       │
-                        │  (standard Triton kernel)│
-                        │  on compact temp cache   │
-                        └──────────────────────────┘
-```
+## Layer 3: Serving Entry Points
 
-The persistent cache is small (uint8, half the size). The temporary
-fp16 buffer for each attention call only contains the blocks
-referenced by the current batch — typically 100x smaller than the
-full cache.
+There are two serving paths:
 
-### The custom safetensors reader
+- `vllm_launcher.py`: a Windows-friendly OpenAI-compatible server that
+  keeps the launch path explicit and supports chat completions,
+  embeddings, health checks, streaming, and parsed tool calls.
+- `vllm serve`: upstream vLLM's CLI server, with the Windows event-loop
+  and process-handling fixes carried in the patch.
 
-Not strictly part of the TQ integration, but a separate Windows fix
-that ships with this build.
+`launch.bat` starts `vllm_launcher.py` and pins the portable environment.
+`engine_dispatcher.py` gives one task exclusive ownership of `engine.step()`
+and routes each output to its request queue so concurrent streams cannot steal
+or discard another request's output. The installer adds the repository root to
+`python313._pth` so embedded Python can import this launcher module explicitly.
 
-**Problem**: on Windows systems with the pagefile set to zero (which
-is common on workstations with lots of RAM), `safetensors.safe_open`
-fails with `OSError 1455` because Windows commit charge runs out
-during the mmap. Subsequent fallbacks (eager file read, torch.empty
-allocations) also fail because they all need ~1.5 GB of contiguous
-committed memory for the embedding tensor.
+## Layer 4: Prompt-KV Offload
 
-**Fix**: a new `_windows_safetensors_iterator` in
-`vllm/model_executor/model_loader/weight_utils.py` that:
+`OffloadingConnector` remains the vLLM integration point. The launcher maps
+its opt-in modes onto two native vLLM specs:
 
-1. Memory-maps the safetensors file via `numpy.memmap` — uses the file
-   itself as backing storage, no commit charge
-2. For tensors >256 MB, allocates the destination directly on the GPU
-   and streams the bytes in 64 MB chunks (avoids the CPU staging
-   buffer)
-3. For smaller tensors, returns a zero-copy `torch.from_numpy` view
-   over the mmap
+- `CPUOffloadingSpec`: a pinned-RAM primary tier with LRU or ARC eviction.
+- `TieringOffloadingSpec`: the same RAM primary tier plus a filesystem
+  secondary tier with independent read- and write-priority worker pools.
 
-The result: model loading **29× faster** (6.5s vs 189s) and works
-without a pagefile.
+The GPU worker transfers blocks through CUDA DMA. On Windows, file-backed mmap
+restores use the native batch-copy route because Triton cannot safely
+dereference that registered host pointer for every payload shape. The scheduler
+and GPU worker share a Windows `mmap.ACCESS_WRITE` mapping in the system temp
+directory. Filesystem blocks use binary mode and a sanitized, hashed namespace
+derived from the complete model/cache configuration.
 
-## Why a separate `multi_turboquant_kv.py` file
+Offload is disabled by default. Filesystem mode requires an explicit root,
+sets no disk quota, and needs a fixed `PYTHONHASHSEED` before process startup
+for cache filenames to remain reusable across restarts. `launch.bat` sets the
+seed; users still own cache-directory capacity and cleanup.
 
-The patch could have inlined this logic into `triton_attn.py`, but a
-separate file:
-- Keeps the diff against upstream small (one new file vs heavy edits
-  to a 600-line existing file)
-- Makes the dispatcher easy to swap out (e.g. when porting to vLLM
-  v0.20.0+)
-- Makes it obvious where the integration lives — anyone reading the
-  code finds the entry point quickly
+## Layer 5: KV Cache Compression
 
-The file is referenced from `triton_attn.py` via two top-level imports
-and is invoked from `do_kv_cache_update` and `forward`. The rest of
-vLLM is untouched.
+The current build exposes ten KV-cache compression dtypes:
 
-## Future work
+- Six local Multi-TurboQuant methods:
+  `isoquant3`, `isoquant4`, `planarquant3`, `planarquant4`,
+  `turboquant25`, `turboquant35`.
+- Four upstream TurboQuant variants:
+  `turboquant_k8v4`, `turboquant_4bit_nc`,
+  `turboquant_k3v4_nc`, `turboquant_3bit_nc`.
 
-1. **Fused Triton encode/decode kernel** — biggest performance win.
-   The current PyTorch-vectorised path is correct but ~150× slower
-   than fp16. A fused kernel would close most of the gap.
-2. **Override `AttentionSpec.real_page_size_bytes` for TQ** — currently
-   the cache uses `head_size` bytes per slot but only `packed_dim`
-   (54-70 bytes for the 6 supported methods) carry data. Shrinking the
-   cache to exactly `packed_dim` bytes per slot would take memory
-   savings from 50% → 75-80%.
-3. **Calibrated outlier indices for TurboQuant** — currently uses fixed
-   "first N dims" which is the worst case. Plugging in the metadata
-   from `multi_turboquant.calibration.generate_metadata` would
-   improve quality without any kernel changes.
-4. **Multi-GPU support** — single-GPU only for now. NCCL is unavailable
-   on Windows so multi-GPU needs custom CPU coordination.
+The local methods are wired through
+`vllm/v1/attention/ops/multi_turboquant_kv.py` and
+`vllm/v1/attention/backends/triton_attn.py`.
+
+The persistent KV cache is stored as `torch.uint8`, roughly halving cache
+memory. Active blocks are decoded into a compact fp16 temporary cache for
+the attention call. The memory savings are real; the local methods still
+pay a throughput cost because encode/decode currently run through a
+PyTorch fallback path.
+
+## Layer 6: Windows Safetensors Reader
+
+The patch keeps the custom Windows safetensors path for systems with a
+small or disabled pagefile:
+
+1. Memory-map safetensors files with `numpy.memmap`.
+2. Stream large tensors to GPU in chunks.
+3. Avoid large committed CPU staging buffers that trigger Windows
+   `OSError 1455`.
+
+## Future Work
+
+- Fuse local Multi-TurboQuant encode/decode into Triton kernels.
+- Shrink local TQ cache slots to the exact packed dimension instead of
+  preserving the standard slot width.
+- Add calibrated outlier indices for `turboquant25`/`turboquant35`.
+- Improve multi-GPU support beyond the current single-GPU Windows path.
+- Add an explicit filesystem byte quota/eviction policy before considering the
+  storage tier a general-purpose default.
+- Evaluate remote/distributed tiers separately; this release does not port
+  LMCache P2P, NIXL, GDS, object-store, or remote cache features.

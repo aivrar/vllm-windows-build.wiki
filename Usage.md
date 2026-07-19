@@ -1,6 +1,6 @@
 # Usage
 
-How to actually run vLLM v0.19.0 on Windows after installing it. Three
+How to actually run vLLM v0.25.1 on Windows after installing it. Three
 modes covered: **(A)** Python embedding, **(B)** OpenAI-compatible HTTP
 server via `vllm_launcher.py`, **(C)** the raw `vllm serve` upstream
 CLI.
@@ -13,39 +13,36 @@ The simplest way — load a model and call `.generate()`.
 
 ```python
 import os
-# Required env vars on Windows
-os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+# Keep single-rank Windows initialization on the loopback interface.
 os.environ["VLLM_HOST_IP"] = "127.0.0.1"
 
 # Make sure CUDA + torch DLLs are findable
-os.add_dll_directory(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.6\bin")
+os.add_dll_directory(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8\bin")
 os.add_dll_directory(r"C:\path\to\venv\Lib\site-packages\torch\lib")
-
-# Stub uvloop (not available on Windows)
-import sys
-sys.modules.setdefault("uvloop", type(sys)("uvloop"))
 
 from vllm import LLM, SamplingParams
 
 llm = LLM(
-    model=r"E:\models\Qwen3-14B-AWQ-4bit",
+    model=r"E:\models\Qwen2.5-0.5B-Instruct",
     dtype="float16",
-    kv_cache_dtype="auto",          # or one of: isoquant3, isoquant4,
-                                    # planarquant3, planarquant4,
-                                    # turboquant25, turboquant35
-    max_model_len=2048,
-    gpu_memory_utilization=0.85,
-    enforce_eager=True,             # cudagraph capture is slow on Win
-    trust_remote_code=True,
+    kv_cache_dtype="auto",          # Fast baseline; model dtype for KV cache
+    max_model_len=512,
+    gpu_memory_utilization=0.5,
 )
 
-params = SamplingParams(temperature=0.7, max_tokens=200)
+params = SamplingParams(temperature=0.0, max_tokens=32, seed=0)
 outputs = llm.generate(
     ["Explain quantum entanglement to a 10-year-old:"],
     params,
 )
 print(outputs[0].outputs[0].text)
 ```
+
+Measure a second request in the same process so one-time kernel compilation or
+CUDA-graph capture is not counted as steady-state generation. If graph capture
+causes a compatibility problem, add `enforce_eager=True` temporarily; that
+setting disables `torch.compile` and CUDA graphs and therefore lowers
+throughput.
 
 ### Multi-GPU note
 
@@ -75,7 +72,11 @@ scans `models\` next to the script. With arguments:
 launch.bat --model E:\models\Qwen3-14B-AWQ-4bit --port 8000
 ```
 
-### Full options
+`launch.bat` also checks the portable install and reruns `install.bat`
+if Python, PyTorch, Triton, vLLM, or Triton's Python development files
+are missing.
+
+### Example with explicit overrides
 
 ```bat
 python vllm_launcher.py ^
@@ -85,24 +86,78 @@ python vllm_launcher.py ^
     --gpu-memory-utilization 0.85 ^
     --max-model-len 2048 ^
     --max-num-seqs 64 ^
-    --enforce-eager ^
     --trust-remote-code
 ```
 
 | Flag | Default | Notes |
 |---|---|---|
 | `--model` | (required) | Path to a HuggingFace-format model directory |
-| `--port` | 8000 | HTTP port |
+| `--port` | 8100 | HTTP port |
 | `--host` | 127.0.0.1 | Bind address |
-| `--gpu-memory-utilization` | 0.85 | Fraction of GPU memory to use |
-| `--max-model-len` | 2048 | Maximum context length |
+| `--gpu-memory-utilization` | 0.6 | Fraction of GPU memory to use |
+| `--max-model-len` | 8192 | Maximum context length; lower for small smoke tests |
 | `--max-num-seqs` | 64 | Concurrent request limit |
 | `--max-num-batched-tokens` | (auto) | Tokens per forward pass |
-| `--enforce-eager` | False | Skip CUDAGraph capture (recommended on Windows) |
-| `--gpu-id` | 0 | Which GPU to pin to (multi-GPU systems) |
-| `--enable-prefix-caching` | True | Cache common prompt prefixes |
+| `--enforce-eager` | False | Debug/compatibility option; disables compilation and CUDA graphs |
+| `--gpu-id` | (none) | Which GPU to pin to; otherwise preserve the current CUDA visibility |
+| `--enable-prefix-caching` | (not forced) | Explicitly enable common-prefix reuse; otherwise use vLLM's default |
 | `--task` | "generate" | "generate" or "embed" |
 | `--trust-remote-code` | False | Required for some models |
+| `--cpu-offload-gb` | 0 | Model-weight CPU offload; unrelated to the KV-cache options below |
+| `--kv-offload` | disabled | Opt-in prompt-KV mode: `cpu-lru`, `cpu-arc`, `fs-lru`, or `fs-arc` |
+| `--kv-offload-cpu-gb` | 4.0 | Pinned-RAM capacity used only when KV offload is enabled |
+| `--kv-offload-fs-root` | (none) | Required explicit directory for `fs-lru`/`fs-arc` |
+| `--kv-offload-read-threads` | 4 | Read-priority threads for a filesystem tier |
+| `--kv-offload-write-threads` | 4 | Write-priority threads for a filesystem tier |
+
+### Experimental KV offload
+
+KV offload is disabled by default. It supplements vLLM's GPU prefix cache by
+keeping evicted prompt KV blocks in system RAM, or in RAM backed by a larger
+filesystem/NVMe tier. Enabling any mode also enables prefix caching.
+
+CPU-only ARC example:
+
+```bat
+launch.bat --model E:\models\Qwen3-14B-AWQ-4bit ^
+    --kv-offload cpu-arc ^
+    --kv-offload-cpu-gb 8
+```
+
+Persistent RAM + filesystem LRU example:
+
+```bat
+launch.bat --model E:\models\Qwen3-14B-AWQ-4bit ^
+    --kv-offload fs-lru ^
+    --kv-offload-cpu-gb 4 ^
+    --kv-offload-fs-root E:\vllm-kv-cache
+```
+
+`launch.bat` sets `PYTHONHASHSEED=0` before Python starts so identical prompts
+can find the same filesystem entries after a restart. If invoking Python
+directly, set it yourself first:
+
+```bat
+set PYTHONHASHSEED=0
+python vllm_launcher.py --model E:\models\Qwen3-14B-AWQ-4bit --kv-offload fs-arc --kv-offload-fs-root E:\vllm-kv-cache
+```
+
+Important limits:
+
+- The filesystem tier has no automatic byte quota or cleanup policy. Choose a
+  dedicated directory, monitor its size, and delete it when you want to clear
+  the persistent cache.
+- `--kv-offload-cpu-gb` controls the KV cache's pinned-RAM tier.
+  `--cpu-offload-gb` controls model weights; the two settings are independent.
+- This release offloads prompt blocks only. Benefits depend on repeated long
+  prefixes and available RAM/storage bandwidth; it does not make uncached
+  generation faster.
+- This is an experimental local vLLM tiering path, not the complete LMCache
+  feature set. Remote/distributed cache, P2P, NIXL, GDS, and object-store modes
+  are not supported by this Windows release.
+
+See [Windows KV Offload](Windows-KV-Offload)
+for the design history, validation evidence, and remaining roadmap.
 
 ### Endpoints
 
@@ -161,24 +216,25 @@ Then load-balance with nginx or your own router.
 
 ## (C) Upstream `vllm serve`
 
-vLLM v0.19.0 ships an OpenAI-compatible server out of the box at
+vLLM v0.25.1 ships an OpenAI-compatible server out of the box at
 `vllm serve`. It works on Windows after the patches are applied:
 
 ```bat
 vllm serve E:\models\Qwen3-14B-AWQ-4bit ^
     --dtype float16 ^
-    --kv-cache-dtype isoquant3 ^
+    --kv-cache-dtype auto ^
     --max-model-len 2048 ^
-    --gpu-memory-utilization 0.85 ^
-    --enforce-eager
+    --gpu-memory-utilization 0.6
 ```
 
-The `--kv-cache-dtype` flag accepts any of the 6 Multi-TurboQuant
-methods plus the standard `auto`, `fp8`, `fp8_e4m3`, `fp8_e5m2`.
+The `--kv-cache-dtype` flag accepts the 6 Multi-TurboQuant methods,
+the 4 upstream TurboQuant variants, plus the standard `auto`, `fp8`,
+`fp8_e4m3`, and `fp8_e5m2` values.
 
 `vllm_launcher.py` (mode B) is generally the more reliable choice on
-Windows because it bypasses the multiprocess engine path. Try `vllm
-serve` first; if you hit ZMQ or asyncio errors, fall back to mode B.
+Windows because it keeps the launch path explicit and pins the portable
+environment. `vllm serve` is useful when you want the upstream CLI
+surface directly.
 
 ---
 
@@ -188,20 +244,20 @@ For a 24 GB GPU loading a 14B AWQ-4bit model:
 
 | Setting | Recommended | Why |
 |---|---|---|
-| `gpu_memory_utilization` | 0.85 | Leaves headroom for activations and Triton workspace |
+| `gpu_memory_utilization` | 0.6-0.85 | Start lower, then raise when the workload needs more KV capacity |
 | `max_model_len` | 2048-4096 | Larger contexts eat KV cache linearly |
 | `max_num_seqs` | 64-128 | Higher = more parallelism, more KV cache |
-| `enforce_eager` | True | CUDAGraph capture is slow + uses extra memory |
-| `kv_cache_dtype` | `auto` or `isoquant4` | iso4 doubles KV capacity at small quality cost |
+| `enforce_eager` | False | Normal optimized path; enable only to diagnose graph/compile problems |
+| `kv_cache_dtype` | `auto` | Fast baseline; use compressed KV only when capacity matters more than latency |
 
 For longer contexts, drop `max_num_seqs` to give each sequence more KV
 budget. For high concurrency, drop `max_model_len`.
 
 If you see `OutOfMemoryError`:
 1. Lower `gpu_memory_utilization` by 0.1
-2. Set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`
-3. Switch to a TQ KV cache dtype to halve cache pressure
-4. Drop `max_num_seqs` and `max_model_len`
+2. Drop `max_num_seqs` and `max_model_len`
+3. Close other GPU processes and ensure the Windows pagefile is enabled
+4. Switch to a compressed KV dtype only if its documented throughput cost is acceptable
 
 ---
 
@@ -210,7 +266,7 @@ If you see `OutOfMemoryError`:
 | Method | When to use |
 |---|---|
 | `auto` (fp16) | Default. Best speed, most memory. |
-| `isoquant4` | **Recommended TQ**. Half the memory, near-FP16 quality, no calibration needed. |
+| `isoquant4` | Quality-first local TQ. Half the memory, but the current fallback is for offline/memory-first use. |
 | `planarquant4` | Same as iso4, simpler transform. |
 | `isoquant3` | Aggressive — 3.25 bits, visible quality loss. |
 | `planarquant3` | Same as iso3. |
@@ -220,7 +276,7 @@ If you see `OutOfMemoryError`:
 **Throughput note**: all 6 TQ methods currently run with PyTorch-only
 encode/decode (no fused Triton kernel). Throughput drops ~30-300×
 depending on the method. Memory savings are real, throughput cost is
-the trade-off until the kernels get fused. See [Multi-TurboQuant](Multi-TurboQuant).
+the trade-off until the kernels get fused. See [Multi-TurboQuant](Multi-TurboQuant#throughput-cost).
 
 ---
 

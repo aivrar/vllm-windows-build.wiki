@@ -1,8 +1,13 @@
 # Benchmarks
 
-All numbers below are from the same hardware running the same model with
+This page preserves the original v0.19.0/cu126 Multi-TurboQuant benchmark
+run. It is useful for understanding the local TQ memory/throughput tradeoff,
+but it is not the current v0.25.1/cu128 install matrix. For current install
+requirements, see [Install](Install).
+
+All numbers below are from the same historical hardware run with
 the same settings, varying only `kv_cache_dtype`. Source data is in
-[tests/](https://github.com/aivrar/vllm-windows-build/tree/master/tests/).
+[tests/](https://github.com/aivrar/vllm-windows-build/tree/master/tests).
 
 ## Hardware
 
@@ -55,7 +60,7 @@ the same settings, varying only `kv_cache_dtype`. Source data is in
 The Windows-specific safetensors reader is **29× faster** than the
 upstream mmap path on Windows. The original path also fails outright
 when the pagefile is too small to satisfy fragmented allocations
-mid-load — see [Troubleshooting](Troubleshooting).
+mid-load — see [Troubleshooting](Troubleshooting#oserror-1455).
 
 ## KV cache compression
 
@@ -122,7 +127,6 @@ gap. The wiring is in place — the optimization is the next milestone.
 ```bat
 set VLLM_MODEL_PATH=E:\models\Qwen3-14B-abliterated-AWQ-4bit
 set VLLM_PYTHON=E:\vllm-windows-build\venv\Scripts\python.exe
-set PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 REM Smoke test (~30 sec)
 %VLLM_PYTHON% tests\test_v19.py

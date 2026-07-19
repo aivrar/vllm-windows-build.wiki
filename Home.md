@@ -1,109 +1,84 @@
 # vllm-windows-build wiki
 
-**Native Windows builds of [vLLM](https://github.com/vllm-project/vllm)
-with full CUDA + Triton + Multi-TurboQuant KV cache compression. No WSL,
-no Docker, no Linux VM.**
+**Native Windows builds of [vLLM](https://github.com/vllm-project/vllm) with
+CUDA, Triton, and KV-cache extensions. No WSL, Docker, or Linux VM required.**
 
-The current release is **vLLM 0.19.0 for Windows** ([download](https://github.com/aivrar/vllm-windows-build/releases/latest)).
-It ships:
+The current release is
+**[vLLM 0.25.1 for Windows](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128)**.
+It targets CPython 3.13, PyTorch 2.11.0+cu128, CUDA 12.8, and NVIDIA
+SM 8.6/8.9/12.0 GPUs.
 
-- Pre-built wheel for Python 3.10 + PyTorch 2.10.0 + CUDA 12.6
-- 33-file Windows compatibility patch against upstream vLLM 0.19.0
-- New `multi_turboquant_kv.py` integration providing **6 KV cache
-  compression methods** with **2× cache capacity**
-- Custom Windows safetensors reader (model loading **29× faster** than
-  upstream on Windows)
-- End-to-end test suite that proves each compression method actually
-  affects inference (not a placebo)
+It includes:
+
+- A pre-built `cp313-win_amd64` wheel and reproducible Windows patchset.
+- The OpenAI-compatible API server, Rust frontend/tool parser, FlashAttention
+  payloads, and native CUDA extensions.
+- Ten KV-cache compression formats: six Multi-TurboQuant methods plus four
+  upstream TurboQuant variants.
+- Experimental, opt-in prompt-KV offload with CPU LRU/ARC and persistent
+  RAM + filesystem/NVMe LRU/ARC modes.
+- Safe defaults: offload is disabled unless requested, filesystem modes
+  require an explicit cache root, and no automatic disk quota is imposed.
 
 ## Quick links
 
-| | |
+| Page | Contents |
 |---|---|
-| 📦 **[Latest release](https://github.com/aivrar/vllm-windows-build/releases/latest)** | Pre-built wheel — just download and `pip install` |
-| 🚀 [Install](Install) | One-click installer or wheel install in your own venv |
-| 📖 [Usage](Usage) | Python embedding + OpenAI HTTP server |
-| 🎯 [Multi-TurboQuant](Multi-TurboQuant) | All 6 KV cache compression methods |
-| 📊 [Benchmarks](Benchmarks) | Real numbers — load time, KV cache, throughput |
-| 🛠️ [Build from source](Build) | Apply the patch and compile vLLM yourself |
-| 🏗️ [Architecture](Architecture) | How the integration hangs together |
-| 🐛 [Troubleshooting](Troubleshooting) | Common errors and fixes |
+| **[Latest release](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128)** | Wheels, hashes, release notes, and downloads |
+| [Install](Install) | Portable installer, manual wheel install, or source prerequisites |
+| [Usage](Usage) | Python embedding, OpenAI HTTP server, and KV-offload options |
+| [Windows KV Offload](Windows-KV-Offload) | Design, LMCache inspiration, evidence, limitations, and roadmap |
+| [Multi-TurboQuant](Multi-TurboQuant) | All KV-cache compression methods and their trade-offs |
+| [Benchmarks](Benchmarks) | Model loading, cache capacity, and throughput results |
+| [Build from source](Build) | Apply the current patch and compile in the v2 workspace |
+| [Architecture](Architecture) | Patch, wheel, launcher, and runtime structure |
+| [Troubleshooting](Troubleshooting) | Common installation, build, model, and runtime errors |
+
+## Current validation
+
+The final `0.25.1+cu128` wheel was validated on an RTX 3090 with
+Qwen3-14B-abliterated-AWQ-4bit.
+
+| Validation | Result |
+|---|---|
+| Low-level GPU transfer matrix | **24/24 passed** |
+| CPU LRU and ARC | Each restored 1,440 of 1,451 prompt tokens with exact output |
+| Forced filesystem LRU | 1.359 s cold, 1.017 s restore, exact output |
+| Forced filesystem ARC | 1.365 s cold, 0.763 s restore, exact output |
+| New-process persistent LRU reuse | 0.963 s, 1,440 cached tokens, exact output |
+| Installed release-wheel persistent reuse | 0.806 s, 1,440 cached tokens, exact output |
+
+These are focused eager-mode correctness measurements from one machine and
+model, not broad benchmark distributions or performance guarantees. The
+filesystem tests forced the target prefix beyond the configured 256 MiB RAM
+tier before restoring it.
+
+## LMCache relationship
+
+The local Windows tiering work was informed by the public architecture and
+feature set of [LMCache](https://github.com/LMCache/LMCache). It is an
+independent adaptation built on vLLM's native offloading framework; it does
+not copy or bundle LMCache code and does not claim LMCache feature parity.
+Thanks to the LMCache maintainers for publishing the work that inspired this
+direction.
+
+Remote/distributed cache, P2P, NIXL, GDS, object-store tiers, and CacheBlend
+are not included. See [Windows KV Offload](Windows-KV-Offload) for the
+implemented scope and possible next steps.
 
 ## Releases
 
-| Release | vLLM | PyTorch | KV compression | Date |
-|---|---|---|---|---|
-| **[v0.19.0-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.19.0-win)** | 0.19.0 | 2.10.0+cu126 | Multi-TurboQuant (6 methods) + fp8 | 2026-04-12 |
-| [v0.17.1-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.17.1-win) | 0.17.1 | 2.10.0+cu126 | TurboQuant (2 recipes) | 2026-03-21 |
-| [v0.14.2-win](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.14.2-win) | 0.14.2 | 2.9.1+cu126 | fp8 only | 2026-02-28 |
-
-## At a glance
-
-```python
-import os
-os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
-os.add_dll_directory(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.6\bin")
-os.add_dll_directory(r"C:\path\to\venv\Lib\site-packages\torch\lib")
-
-import sys; sys.modules.setdefault("uvloop", type(sys)("uvloop"))
-from vllm import LLM, SamplingParams
-
-llm = LLM(
-    model="path/to/Qwen3-14B-AWQ-4bit",
-    dtype="float16",
-    kv_cache_dtype="isoquant4",   # 2× more KV cache, near-FP16 quality
-    max_model_len=2048,
-    gpu_memory_utilization=0.85,
-    enforce_eager=True,
-)
-
-print(llm.generate(
-    ["Explain CUDA streams in 3 sentences:"],
-    SamplingParams(temperature=0.7, max_tokens=200),
-)[0].outputs[0].text)
-```
-
-## What is Multi-TurboQuant?
-
-A unified KV cache compression library with six methods:
-
-| Method | Bits | Calibration | Memory savings | Notes |
-|---|---|---|---|---|
-| `isoquant4` | 4.25 | none | **2×** | **Recommended default** |
-| `planarquant4` | 4.25 | none | 2× | Same memory, simpler transform |
-| `isoquant3` | 3.25 | none | 2× | Aggressive |
-| `planarquant3` | 3.25 | none | 2× | Aggressive |
-| `turboquant35` | 3.25 | runtime | 2× | Calibrated outliers |
-| `turboquant25` | 2.25 | runtime | 2× | Most aggressive |
-
-The cache is stored as packed `uint8` instead of fp16, doubling KV
-capacity at the same `gpu_memory_utilization`. The attention backend
-decodes only active blocks on each forward pass and runs the standard
-Triton kernel on the decoded fp16 result.
-
-**Trade-off**: TQ throughput drops ~30-300× because encode/decode runs
-in PyTorch (no fused Triton kernel yet). Memory savings are real,
-throughput is the cost. Best for offline / long-context / batch
-workloads. See [Multi-TurboQuant](Multi-TurboQuant) for the full
-picture.
-
-## Why this exists
-
-vLLM is the most popular open-source LLM serving engine, but it
-officially only supports Linux. Building it from upstream on Windows
-fails in dozens of places: MSVC vs gcc keyword operators, designated
-initializers, `__builtin_clz`, variable templates with attributes,
-NCCL, Gloo TCP, ZMQ IPC sockets, fcntl, fork-vs-spawn, the Windows
-commit-charge limit, paging file size, …
-
-This repo collects all the fixes into a single auditable patch and
-ships it as both source patches and pre-built wheels. The most recent
-release also adds Multi-TurboQuant KV cache compression as a native
-integrated feature, not an external monkeypatch.
+| Release | vLLM | Python / CUDA | Notable additions |
+|---|---|---|---|
+| **[v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128)** | 0.25.1 | 3.13 / 12.8 | CPU/filesystem KV offload and persistent reuse |
+| [v0.24.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.24.0-win-cu128) | 0.24.0 | 3.13 / 12.8 | Rust tool parser and packaging fixes |
+| [v0.23.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.23.0-win-cu128) | 0.23.0 | 3.13 / 12.8 | Rust frontend |
+| [v0.21.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.21.0-win-cu128) | 0.21.0 | 3.13 / 12.8 | RTX 50-series SM 12.0 support |
 
 ## See also
 
-- [Main repo on GitHub](https://github.com/aivrar/vllm-windows-build)
+- [Main repository](https://github.com/aivrar/vllm-windows-build)
 - [vLLM upstream](https://github.com/vllm-project/vllm)
-- [Multi-TurboQuant library](https://github.com/aivrar/multi-turboquant)
+- [LMCache](https://github.com/LMCache/LMCache)
+- [Multi-TurboQuant](https://github.com/aivrar/multi-turboquant)
 - [triton-windows](https://github.com/triton-lang/triton-windows)

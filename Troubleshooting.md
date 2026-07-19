@@ -1,8 +1,159 @@
 # Troubleshooting
 
-Common errors when building or running vLLM v0.19.0 on Windows.
+Common errors when building or running vLLM v0.25.1 on Windows.
 
 ## Runtime errors
+
+### Filesystem KV cache is growing or is not reused after a restart
+
+The experimental `fs-lru`/`fs-arc` tier has no automatic disk quota. Point
+`--kv-offload-fs-root` at a dedicated directory, monitor it, and remove that
+directory when you want to clear the persistent blocks.
+
+Cross-process reuse also requires `PYTHONHASHSEED=0` to be present before the
+Python process starts. `launch.bat` sets it automatically. For a direct launch:
+
+```bat
+set PYTHONHASHSEED=0
+python vllm_launcher.py --model E:\models\Qwen3-14B-AWQ-4bit --kv-offload fs-lru --kv-offload-fs-root E:\vllm-kv-cache
+```
+
+The model identifier, tensor/cache configuration, and block size participate
+in the cache namespace. A changed configuration correctly creates a different
+namespace rather than reusing incompatible data.
+
+### Illegal memory access while loading offloaded KV blocks
+
+Install the current v0.25.1 wheel. The v9 patch routes Windows restores from
+file-backed mmap through native CUDA DMA; the earlier Triton host-pointer route
+could fault for some grouped block shapes. If the problem persists, verify the
+installed wheel hash and run `python verify_install.py` before collecting a
+minimal reproduction.
+
+### `ValueError: low is out of bounds for int32` during request sampling
+
+This was the follow-up failure in issue #10. vLLM asks NumPy for a random seed
+across the full signed 64-bit range. NumPy's legacy `randint` API defaults to a
+C `long`, which is still 32-bit on 64-bit Windows, so the lower bound was
+rejected before a request could run.
+
+Pull the latest repository and rerun `install.bat`. The patched call now
+requests `dtype=np.int64` explicitly. This failure is separate from the
+original Python/Triton error in issue #10: changing to Python 3.10, 3.11, or
+3.12 alone is not a proven fix for this Windows integer-width bug.
+
+### A small model generates at only `0.01`-`0.3` tokens/s
+
+Check the startup line beginning with `non-default arg`. If it contains
+`kv_cache_dtype: 'isoquant4'` (or another local Multi-TurboQuant dtype), the
+engine is using the current unfused PyTorch encode/decode fallback. That path
+reduces KV-cache memory but is intentionally 30-300× slower than the normal
+`auto` baseline. It is for offline or memory-constrained workloads, not a
+Hello World performance test.
+
+Use the fast baseline first:
+
+```python
+llm = LLM(
+    model=r"E:\models\Qwen2.5-0.5B-Instruct",
+    dtype="float16",
+    kv_cache_dtype="auto",
+    max_model_len=512,
+    gpu_memory_utilization=0.5,
+)
+params = SamplingParams(temperature=0.0, max_tokens=32, seed=0)
+```
+
+Measure a second request in the same process after one-time JIT and CUDA-graph
+setup. `enforce_eager=True` can help isolate a graph/compile compatibility
+problem, but it disables those optimizations and should not be treated as the
+throughput default. In vLLM's progress display, the final `output` rate is the
+generation rate; a very low `input` rate can simply reflect the full elapsed
+request time.
+
+### `Get-FileHash` is not recognized
+
+This was issue #9. Some Windows PowerShell environments do not expose the
+`Get-FileHash` cmdlet, so the old pre-Python integrity check stopped immediately
+after downloading the embedded Python archive.
+
+Pull the latest repository and rerun `install.bat`. Bootstrap hashing now uses
+the .NET SHA-256 implementation in `verify_bootstrap.ps1`; ZIP extraction uses
+`expand_zip.ps1` instead of `Expand-Archive`. No manual PowerShell module install
+is required. Windows PowerShell 3 or newer is required because the downloader
+uses `Invoke-WebRequest`.
+
+### Wheel SHA-256 shows a blank `Actual:` value
+
+This was issue #8. The old batch installer parsed `Get-FileHash` through a
+`for /f` command substitution; on some Windows configurations the command
+succeeded but its stdout was not captured, leaving the digest blank and
+rejecting a valid wheel.
+
+Pull the latest repository and rerun `install.bat`. Hashing now runs through
+`verify_artifact.py`, reports size and SHA-256 directly, and replaces stale or
+truncated wheels automatically. The current wheel is exactly 293,080,424 bytes
+with SHA-256:
+
+```text
+0C4F9B2E36482523FC7B4C092D711AC49B4265EF9F36A7AEEFFF9A667C875339
+```
+
+### `Failed to find Python libs` / `Python.h not found`
+
+Triton compiles a small CUDA driver helper the first time some kernels are
+loaded. With the portable `install.bat` setup, this fails if the embedded
+Python directory has no CPython development files:
+
+```text
+triton\windows_utils.py:302: UserWarning: Failed to find Python libs.
+cuda_utils.c:15: error: include file 'Python.h' not found
+```
+
+This is not a model architecture problem, even if vLLM wraps it as
+`Error in inspecting model architecture`.
+
+Fix: pull the latest repo and run either `launch.bat` or `install.bat`.
+Both paths now repair an existing portable Python 3.13 install by
+copying `Include\Python.h` and `libs\python313.lib` from the Python
+3.13.14 NuGet package. If your `python\` directory is from an older
+major/minor Python version, delete `python\` and rerun `install.bat`.
+
+### `FAILED: Triton CUDA runtime check failed.`
+
+`install.bat` verifies that Triton can initialize its CUDA driver helper
+before reporting success. If this check fails:
+
+- Confirm the NVIDIA driver is installed and the GPU is visible.
+- Pull the latest repo and rerun `install.bat` so the portable Python
+  dev files are present.
+- If the portable `python\` directory came from an older release, delete
+  it and rerun `install.bat`.
+
+The launcher pins Triton to its bundled CUDA helper toolkit when present,
+so a mismatched system `CUDA_PATH` should not be needed for wheel installs.
+
+### `ModuleNotFoundError: No module named 'vllm.vllm_flash_attn.layers'`
+
+The original v0.24.0 Windows wheel omitted Python files generated by the
+FlashAttention build. Text-only models could start successfully, while
+Qwen3-VL failed during multimodal profiling when it imported the rotary
+implementation.
+
+Pull the latest repository and rerun `install.bat`; it force-reinstalls the
+corrected wheel even though its version is unchanged. For a manual install,
+force-reinstall the wheel attached to the current `v0.25.1-win-cu128` release.
+Its SHA256 is:
+
+```text
+0C4F9B2E36482523FC7B4C092D711AC49B4265EF9F36A7AEEFFF9A667C875339
+```
+
+Verify the repaired import with:
+
+```bat
+python -c "from vllm.vllm_flash_attn.layers.rotary import apply_rotary_emb; print('FlashAttention rotary OK')"
+```
 
 ### `ImportError: DLL load failed while importing _C: The specified module could not be found.`
 
@@ -12,7 +163,7 @@ Python DLL search path **before** importing vLLM:
 
 ```python
 import os
-os.add_dll_directory(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.6\bin")
+os.add_dll_directory(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8\bin")
 os.add_dll_directory(r"E:\path\to\venv\Lib\site-packages\torch\lib")
 import vllm
 ```
@@ -42,35 +193,38 @@ allocation.
 problem by using `numpy.memmap` (file-backed, no commit charge) plus
 chunked GPU streaming. It's already enabled — if you're seeing this
 error you may have an older patched build. Re-apply
-`vllm-windows-v3.patch`.
+`vllm-windows-v9.patch`.
 
 ### `torch.OutOfMemoryError: CUDA out of memory. ... X GiB is free` <a id="oom-with-free-gpu"></a>
 
-PyTorch's caching allocator can't satisfy a contiguous allocation even
-when the GPU has plenty of free memory. This is fragmentation.
-
-**Fix**: enable expandable segments before importing vLLM:
+PyTorch's caching allocator may be unable to satisfy an allocation even when
+the GPU appears to have free memory. On Windows, PyTorch reports
+`expandable_segments not supported on this platform`, so the commonly shared
+allocator setting does not fix this condition. Clear it if it is present:
 
 ```bat
-set PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+set PYTORCH_CUDA_ALLOC_CONF=
 ```
 
-Or in Python:
+Then lower vLLM's reservation and concurrency settings:
 
-```python
-import os
-os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
-import vllm  # must be after the env var
-```
-
-If you still get OOM, lower `gpu_memory_utilization` (try 0.5 first,
-then 0.4).
+1. Lower `gpu_memory_utilization` (try 0.5, then 0.4).
+2. Reduce `max_num_seqs` and `max_model_len`.
+3. Close other GPU processes and keep the Windows pagefile enabled.
+4. Use a compressed KV dtype only when its documented throughput trade-off is
+   acceptable.
 
 ### `ValueError: not enough values to unpack (expected 2, got 1)` in `torch.unique`
 
-You're running an old PyTorch + new vLLM combo. The custom code uses
-`torch.unique(t, sorted=True)` which returns a single tensor on
-PyTorch 2.10+. Make sure your venv has `torch==2.10.0`.
+You're running a mismatched PyTorch + vLLM combo. The v0.25.1 wheel in
+this repo expects Python 3.13 and PyTorch 2.11.0+cu128. Reinstall with
+`install.bat`, or in a manual venv reinstall:
+
+```bat
+pip install torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 ^
+    --index-url https://download.pytorch.org/whl/cu128
+pip install --force-reinstall dist-v9\vllm-0.25.1+cu128-cp313-cp313-win_amd64.whl
+```
 
 ### `pyo3_runtime.PanicException: Python API call failed`
 
@@ -100,12 +254,12 @@ Then re-run `build.bat`.
 ### `cl : error C2018: unknown character 'or' / 'and' / 'not'`
 
 MSVC doesn't accept `or` / `and` / `not` as keywords by default. The
-patch fixes every known instance — make sure `vllm-windows-v3.patch`
+patch fixes every known instance - make sure `vllm-windows-v9.patch`
 applied cleanly:
 
 ```bat
 cd vllm-source
-git apply --check ..\vllm-windows-v3.patch
+git apply --check ..\vllm-windows-v9.patch
 ```
 
 If the check fails, the patch is partially applied or the source has
@@ -113,9 +267,9 @@ been modified. Reset:
 
 ```bat
 cd vllm-source
-git checkout v0.19.0
-git reset --hard v0.19.0
-git apply ..\vllm-windows-v3.patch
+git checkout v0.25.1
+git reset --hard v0.25.1
+git apply ..\vllm-windows-v9.patch
 ```
 
 ### `nvcc fatal: Unsupported gpu architecture 'compute_120'`
