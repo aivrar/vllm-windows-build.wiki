@@ -1,8 +1,8 @@
 # Install vLLM v0.26.0 on Windows
 
-> v0.26.0 is the current build candidate. Its release page is prepared, but
-> the assets are not public until upload. Until then, use the wheel in
-> `E:\vllm-windows-build-v2\dist-v0.26.0` or the previous stable release.
+> v0.26.0 is the current build candidate. Its prerelease page is public with
+> both wheels attached. You can also use the wheel in
+> `E:\vllm-windows-build-v2\dist-v0.26.0`.
 
 Two paths:
 

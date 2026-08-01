@@ -6,8 +6,8 @@ CUDA, Triton, and KV-cache extensions. No WSL, Docker, or Linux VM required.**
 The current build candidate is
 **[vLLM 0.26.0 for Windows](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)**.
 It targets CPython 3.13, PyTorch 2.11.0+cu128, CUDA 12.8, and NVIDIA
-SM 7.5/8.6/8.9/12.0 GPUs. The release page is prepared; assets will be
-public after the candidate release is uploaded.
+SM 7.5/8.6/8.9/12.0 GPUs. The v0.26.0 prerelease is published with both wheel
+assets attached.
 
 It includes:
 
