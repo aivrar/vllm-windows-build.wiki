@@ -1,6 +1,6 @@
 # Usage
 
-How to actually run vLLM v0.25.1 on Windows after installing it. Three
+How to actually run vLLM v0.26.0 on Windows after installing it. Three
 modes covered: **(A)** Python embedding, **(B)** OpenAI-compatible HTTP
 server via `vllm_launcher.py`, **(C)** the raw `vllm serve` upstream
 CLI.
@@ -99,6 +99,10 @@ python vllm_launcher.py ^
 | `--max-num-seqs` | 64 | Concurrent request limit |
 | `--max-num-batched-tokens` | (auto) | Tokens per forward pass |
 | `--enforce-eager` | False | Debug/compatibility option; disables compilation and CUDA graphs |
+| `--attention-backend` | (auto) | Force `TRITON_ATTN` when automatic selection is not compatible |
+| `--kv-cache-dtype` | (auto) | Use `float16` on Turing when automatic KV selection fails |
+| `--block-size` | (auto) | Conservative choices are 16 or 32 |
+| `--turing-compat` | False | RTX 20xx/SM 7.5 profile: Triton attention, float16 KV, 32-token blocks, eager mode |
 | `--gpu-id` | (none) | Which GPU to pin to; otherwise preserve the current CUDA visibility |
 | `--enable-prefix-caching` | (not forced) | Explicitly enable common-prefix reuse; otherwise use vLLM's default |
 | `--task` | "generate" | "generate" or "embed" |
@@ -109,6 +113,23 @@ python vllm_launcher.py ^
 | `--kv-offload-fs-root` | (none) | Required explicit directory for `fs-lru`/`fs-arc` |
 | `--kv-offload-read-threads` | 4 | Read-priority threads for a filesystem tier |
 | `--kv-offload-write-threads` | 4 | Write-priority threads for a filesystem tier |
+
+### RTX 20xx / Turing (SM 7.5)
+
+The v0.26.0 candidate wheel contains SM 7.5 code. Some newer attention and
+CUDA-graph paths are not available on Turing, so start with the compatibility
+profile and conservative resource limits:
+
+```bat
+launch.bat --model E:\models\Qwen3-4B --gpu-id 0 --turing-compat ^
+    --gpu-memory-utilization 0.85 --max-model-len 8192 --max-num-seqs 4
+```
+
+The profile forwards `TRITON_ATTN`, float16 KV cache, 32-token blocks, and
+`--enforce-eager`. If startup profiling still stalls, lower `--max-model-len`
+and `--max-num-seqs`; fitting the weights does not guarantee that the requested
+KV cache fits an 11-GB card. `launch.bat` sets `CUDA_DEVICE_ORDER=PCI_BUS_ID`,
+so `--gpu-id` follows the order shown by `nvidia-smi`.
 
 ### Experimental KV offload
 

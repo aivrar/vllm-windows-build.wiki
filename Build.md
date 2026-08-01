@@ -1,9 +1,35 @@
 # Build From Source
 
-This page documents the v0.25.1 Windows build flow and how to iterate on
-`vllm-windows-v9.patch`.
+The current candidate is vLLM 0.26.0. Native compilation and wheel assembly
+are performed in `E:\vllm-windows-build-v2`; the older v0.25.1 patch workflow
+is retained below as historical reference.
 
 For install-only usage, see [Install](Install).
+
+## Current v0.26.0 build
+
+The checked-in v2 script builds Python 3.13 / PyTorch 2.11.0+cu128 / CUDA
+12.8 targets `7.5;8.6;8.9;12.0`:
+
+```bat
+cd /d E:\vllm-windows-build-v2
+build_cu128_py313_v0.26.0.bat
+```
+
+After the native editable build, package the compiled tree without fetching a
+Linux precompiled artifact:
+
+```bat
+cd /d E:\vllm-windows-build-v2\vllm-source-v0.26.0
+set VLLM_USE_LOCAL_PRECOMPILED=1
+python -m pip wheel . --no-build-isolation --no-deps --wheel-dir E:\vllm-windows-build-v2\dist-v0.26.0
+```
+
+Expected wheel: `vllm-0.26.0+cu128-cp313-cp313-win_amd64.whl`,
+389,473,142 bytes, SHA-256
+`a9fd2e5752d885a03c28aaa25472b9cdbe8685b4d3ed1a7ce3999803f0179658`.
+
+Run the repository wheel-content and release-contract tests before uploading.
 
 ## Patch Scope
 

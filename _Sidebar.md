@@ -22,7 +22,8 @@
 
 #### Releases
 
-- [v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128) (latest)
+- [v0.26.0-win-cu128 (candidate)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)
+- [v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128) (previous stable)
 - [v0.24.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.24.0-win-cu128)
 - [v0.23.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.23.0-win-cu128)
 - [All releases](https://github.com/aivrar/vllm-windows-build/releases)

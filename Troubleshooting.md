@@ -1,8 +1,23 @@
 # Troubleshooting
 
-Common errors when building or running vLLM v0.25.1 on Windows.
+Common errors when building or running the vLLM 0.26.0 Windows candidate.
 
 ## Runtime errors
+
+### RTX 20xx / SM 7.5 reports an unsupported architecture or stalls
+
+The candidate wheel contains SM 7.5 code, but Turing cannot use every newer
+attention backend or CUDA-graph path. Start with:
+
+```bat
+launch.bat --model E:\models\Qwen3-4B --gpu-id 0 --turing-compat ^
+    --gpu-memory-utilization 0.85 --max-model-len 8192 --max-num-seqs 4
+```
+
+If it still stalls while profiling KV cache, try `--max-model-len 2048` and
+`--max-num-seqs 1`. This is the launcher path for
+[issue #14](https://github.com/aivrar/vllm-windows-build/issues/14); a direct
+`vllm serve` success with different flags does not test launcher defaults.
 
 ### Filesystem KV cache is growing or is not reused after a restart
 
@@ -24,7 +39,7 @@ namespace rather than reusing incompatible data.
 
 ### Illegal memory access while loading offloaded KV blocks
 
-Install the current v0.25.1 wheel. The v9 patch routes Windows restores from
+Install the current v0.26.0 candidate wheel. The Windows patch routes restores from
 file-backed mmap through native CUDA DMA; the earlier Triton host-pointer route
 could fault for some grouped block shapes. If the problem persists, verify the
 installed wheel hash and run `python verify_install.py` before collecting a
