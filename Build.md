@@ -1,6 +1,6 @@
 # Build From Source
 
-The current candidate is vLLM 0.26.0. Native compilation and wheel assembly
+The current release build is vLLM 0.26.0. Native compilation and wheel assembly
 are performed in `E:\vllm-windows-build-v2`; the older v0.25.1 patch workflow
 is retained below as historical reference.
 

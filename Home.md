@@ -3,10 +3,10 @@
 **Native Windows builds of [vLLM](https://github.com/vllm-project/vllm) with
 CUDA, Triton, and KV-cache extensions. No WSL, Docker, or Linux VM required.**
 
-The current build candidate is
+The current release is
 **[vLLM 0.26.0 for Windows](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)**.
 It targets CPython 3.13, PyTorch 2.11.0+cu128, CUDA 12.8, and NVIDIA
-SM 7.5/8.6/8.9/12.0 GPUs. The v0.26.0 prerelease is published with both wheel
+SM 7.5/8.6/8.9/12.0 GPUs. The v0.26.0 release is published with both wheel
 assets attached.
 
 It includes:
@@ -28,7 +28,7 @@ It includes:
 
 | Page | Contents |
 |---|---|
-| **[v0.26.0 candidate](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)** | Candidate wheel, hash, release notes, and downloads |
+| **[v0.26.0 release](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)** | Release wheel, hash, release notes, and downloads |
 | [Install](Install) | Portable installer, manual wheel install, or source prerequisites |
 | [Usage](Usage) | Python embedding, OpenAI HTTP server, and KV-offload options |
 | [Windows KV Offload](Windows-KV-Offload) | Design, LMCache inspiration, evidence, limitations, and roadmap |
@@ -40,7 +40,7 @@ It includes:
 
 ## Current validation
 
-The `0.26.0+cu128` candidate wheel was validated after installation from the
+The `0.26.0+cu128` release wheel was validated after installation from the
 v2 build workspace. It contains native SM 7.5/8.6/8.9/12.0 code and the Rust,
 FlashAttention, and Windows KV-offload payloads.
 
@@ -84,7 +84,7 @@ implemented scope and possible next steps.
 
 | Release | vLLM | Python / CUDA | Notable additions |
 |---|---|---|---|
-| **[v0.26.0-win-cu128 (candidate)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)** | 0.26.0 | 3.13 / 12.8 | SM 7.5/8.6/8.9/12.0, Turing profile, current wheel |
+| **[v0.26.0-win-cu128 (latest)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)** | 0.26.0 | 3.13 / 12.8 | SM 7.5/8.6/8.9/12.0, Turing profile, current wheel |
 | [v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128) | 0.25.1 | 3.13 / 12.8 | CPU/filesystem KV offload and persistent reuse |
 | [v0.24.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.24.0-win-cu128) | 0.24.0 | 3.13 / 12.8 | Rust tool parser and packaging fixes |
 | [v0.23.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.23.0-win-cu128) | 0.23.0 | 3.13 / 12.8 | Rust frontend |

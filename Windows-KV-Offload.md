@@ -1,23 +1,23 @@
 # LMCache-Inspired KV Cache Expansion for Native Windows
 
 Status: CPU LRU/ARC and RAM + filesystem LRU/ARC implemented and validated in
-the v0.26.0 candidate wheel; feature remains experimental and opt-in
+the v0.26.0 release wheel; feature remains experimental and opt-in
 
 Last reviewed: 2026-07-31
 
 Target baseline: vLLM 0.26.0, CPython 3.13, PyTorch 2.11.0+cu128,
 CUDA 12.8, native Windows
 
-## v0.26.0 Candidate Update
+## v0.26.0 Release Update
 
 The native Windows build was rebuilt on upstream vLLM 0.26.0 in
-`E:\vllm-windows-build-v2`. The candidate wheel is
+`E:\vllm-windows-build-v2`. The release wheel is
 `vllm-0.26.0+cu128-cp313-cp313-win_amd64.whl` (389,473,142 bytes;
 SHA-256 `a9fd2e5752d885a03c28aaa25472b9cdbe8685b4d3ed1a7ce3999803f0179658`).
 It retains the Windows DMA, shared-mmap, filesystem namespace, and
 non-Triton block-table fixes described below.
 
-Validation of the packaged candidate included a direct Qwen3-14B AWQ HTTP
+Validation of the packaged release included a direct Qwen3-14B AWQ HTTP
 smoke test on the RTX 3090, the integrated launcher on the RTX 3060, and 23
 regression/release tests with 19 subtests. This is correctness and compatibility
 evidence, not broad performance benchmarking or a claim of LMCache feature

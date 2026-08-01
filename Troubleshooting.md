@@ -1,12 +1,12 @@
 # Troubleshooting
 
-Common errors when building or running the vLLM 0.26.0 Windows candidate.
+Common errors when building or running the vLLM 0.26.0 Windows release.
 
 ## Runtime errors
 
 ### RTX 20xx / SM 7.5 reports an unsupported architecture or stalls
 
-The candidate wheel contains SM 7.5 code, but Turing cannot use every newer
+The release wheel contains SM 7.5 code, but Turing cannot use every newer
 attention backend or CUDA-graph path. Start with:
 
 ```bat
@@ -39,7 +39,7 @@ namespace rather than reusing incompatible data.
 
 ### Illegal memory access while loading offloaded KV blocks
 
-Install the current v0.26.0 candidate wheel. The Windows patch routes restores from
+Install the current v0.26.0 release wheel. The Windows patch routes restores from
 file-backed mmap through native CUDA DMA; the earlier Triton host-pointer route
 could fault for some grouped block shapes. If the problem persists, verify the
 installed wheel hash and run `python verify_install.py` before collecting a

@@ -116,7 +116,7 @@ python vllm_launcher.py ^
 
 ### RTX 20xx / Turing (SM 7.5)
 
-The v0.26.0 candidate wheel contains SM 7.5 code. Some newer attention and
+The v0.26.0 release wheel contains SM 7.5 code. Some newer attention and
 CUDA-graph paths are not available on Turing, so start with the compatibility
 profile and conservative resource limits:
 

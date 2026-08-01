@@ -1,6 +1,6 @@
 # Architecture
 
-How the v0.26.0 Windows build candidate hangs together and what each piece
+How the v0.26.0 Windows release hangs together and what each piece
 owns. The native source and wheel are produced in
 `E:\vllm-windows-build-v2`; the v0.25.1 patch references below are historical.
 
