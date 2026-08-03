@@ -22,7 +22,8 @@ It includes:
 - Safe defaults: offload is disabled unless requested, filesystem modes
   require an explicit cache root, and no automatic disk quota is imposed.
 - RTX 20xx/Turing compatibility profile: `--turing-compat` selects
-  `TRITON_ATTN`, float16 KV cache, 32-token blocks, and eager execution.
+  `TRITON_ATTN`, float16 KV cache, 32-token blocks, eager execution, and the
+  RTX 2080 Ti-tested 0.89/one-sequence/2,048-token memory profile.
 
 ## Quick links
 
@@ -52,7 +53,9 @@ FlashAttention, and Windows KV-offload payloads.
 |---|---|
 | Direct Qwen3-14B AWQ HTTP smoke test on RTX 3090 | **HTTP 200** |
 | Integrated launcher smoke test on RTX 3060 | **HTTP 200** with Turing profile |
+| Qwen3.5-9B AWQ model load on RTX 2080 Ti | **Confirmed by issue #14 reporter**; inference response pending |
 | Regression/release checks | **23 tests, 19 subtests passed** |
+| Issue #14 launcher/verifier follow-up | **27 tests passed**; wheel contents, size, and SHA-256 revalidated |
 | Low-level GPU transfer matrix (previous stable) | **24/24 passed** |
 | CPU LRU and ARC | Each restored 1,440 of 1,451 prompt tokens with exact output |
 | Forced filesystem LRU | 1.359 s cold, 1.017 s restore, exact output |
@@ -64,8 +67,8 @@ These are focused compatibility/correctness measurements from one machine and
 model, not broad benchmark distributions or performance guarantees. The
 v0.25.1 filesystem tests forced the target prefix beyond the configured 256 MiB
 RAM tier before restoring it. The exact Qwen3.5-9B GPTQ checkpoint still has a
-Transformers/vLLM config-name mismatch, and an 11-GB RTX 2080 Ti may need lower
-context and sequence limits.
+Transformers/vLLM config-name mismatch. Direct GGUF files are not supported by
+the Windows launcher; use a Hugging Face-format model with compatible weights.
 
 ## LMCache relationship
 

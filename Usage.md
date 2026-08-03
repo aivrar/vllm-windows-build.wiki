@@ -94,15 +94,15 @@ python vllm_launcher.py ^
 | `--model` | (required) | Path to a HuggingFace-format model directory |
 | `--port` | 8100 | HTTP port |
 | `--host` | 127.0.0.1 | Bind address |
-| `--gpu-memory-utilization` | 0.6 | Fraction of GPU memory to use |
+| `--gpu-memory-utilization` | 0.6 (0.89 with `--turing-compat`) | Maximum fraction of GPU memory vLLM may use; raise it if weights fit but the KV budget is negative |
 | `--max-model-len` | 8192 | Maximum context length; lower for small smoke tests |
-| `--max-num-seqs` | 64 | Concurrent request limit |
-| `--max-num-batched-tokens` | (auto) | Tokens per forward pass |
+| `--max-num-seqs` | 64 (1 with `--turing-compat`) | Concurrent request limit |
+| `--max-num-batched-tokens` | auto (2048 with `--turing-compat`) | Tokens per forward pass |
 | `--enforce-eager` | False | Debug/compatibility option; disables compilation and CUDA graphs |
 | `--attention-backend` | (auto) | Force `TRITON_ATTN` when automatic selection is not compatible |
 | `--kv-cache-dtype` | (auto) | Use `float16` on Turing when automatic KV selection fails |
 | `--block-size` | (auto) | Conservative choices are 16 or 32 |
-| `--turing-compat` | False | RTX 20xx/SM 7.5 profile: Triton attention, float16 KV, 32-token blocks, eager mode |
+| `--turing-compat` | False | RTX 20xx/SM 7.5 profile: Triton attention, float16 KV, 32-token blocks, eager mode, 0.89 GPU utilization, one sequence, 2,048 batched tokens |
 | `--gpu-id` | (none) | Which GPU to pin to; otherwise preserve the current CUDA visibility |
 | `--enable-prefix-caching` | (not forced) | Explicitly enable common-prefix reuse; otherwise use vLLM's default |
 | `--task` | "generate" | "generate" or "embed" |
@@ -121,15 +121,20 @@ CUDA-graph paths are not available on Turing, so start with the compatibility
 profile and conservative resource limits:
 
 ```bat
-launch.bat --model E:\models\Qwen3-4B --gpu-id 0 --turing-compat ^
-    --gpu-memory-utilization 0.85 --max-model-len 8192 --max-num-seqs 4
+launch.bat --model cyankiwi/Qwen3.5-9B-AWQ-4bit --gpu-id 0 --turing-compat
 ```
 
-The profile forwards `TRITON_ATTN`, float16 KV cache, 32-token blocks, and
-`--enforce-eager`. If startup profiling still stalls, lower `--max-model-len`
-and `--max-num-seqs`; fitting the weights does not guarantee that the requested
-KV cache fits an 11-GB card. `launch.bat` sets `CUDA_DEVICE_ORDER=PCI_BUS_ID`,
-so `--gpu-id` follows the order shown by `nvidia-smi`.
+The profile now applies the values confirmed on the issue #14 reporter's
+11-GB RTX 2080 Ti: `TRITON_ATTN`, float16 KV cache, 32-token blocks,
+`--enforce-eager`, 0.89 GPU utilization, one sequence, and 2,048 batched
+tokens. Explicit values still win; the default context is 8,192.
+
+GPU utilization is the vLLM budget ceiling. Raise it when weights fit but KV
+memory is negative and the GPU has free VRAM; reduce context, sequences, and
+batched tokens to lower demand. Direct `.gguf` files are unsupported—use a
+Hugging Face-format model directory or ID with `config.json` and compatible
+Safetensors, AWQ, or GPTQ weights. `launch.bat` sets
+`CUDA_DEVICE_ORDER=PCI_BUS_ID`, so `--gpu-id` follows `nvidia-smi`.
 
 ### Experimental KV offload
 

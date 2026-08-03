@@ -10,14 +10,33 @@ The release wheel contains SM 7.5 code, but Turing cannot use every newer
 attention backend or CUDA-graph path. Start with:
 
 ```bat
-launch.bat --model E:\models\Qwen3-4B --gpu-id 0 --turing-compat ^
-    --gpu-memory-utilization 0.85 --max-model-len 8192 --max-num-seqs 4
+launch.bat --model cyankiwi/Qwen3.5-9B-AWQ-4bit --gpu-id 0 --turing-compat
 ```
 
-If it still stalls while profiling KV cache, try `--max-model-len 2048` and
-`--max-num-seqs 1`. This is the launcher path for
-[issue #14](https://github.com/aivrar/vllm-windows-build/issues/14); a direct
-`vllm serve` success with different flags does not test launcher defaults.
+The profile now applies the values confirmed on the issue #14 reporter's
+11-GB RTX 2080 Ti: 0.89 GPU utilization, one sequence, 2,048 batched tokens,
+Triton attention, float16 KV, 32-token blocks, and eager execution. If it still
+fails, try `--max-model-len 2048`.
+
+GPU utilization is the maximum fraction vLLM may use. Raise it when VRAM is
+free but vLLM reports no available KV cache; reduce context, sequence count,
+and batched tokens to reduce demand. See
+[issue #14](https://github.com/aivrar/vllm-windows-build/issues/14).
+
+### Installer says runtime 0.26.0 but expected 0.26.0+cu128
+
+The module's upstream runtime version is `0.26.0`; the wheel distribution
+metadata is `0.26.0+cu128`. The original verifier compared these unlike fields
+and falsely failed. Pull the current repository and rerun `install.bat`; the
+current verifier checks both separately.
+
+### A `.gguf` model fails with UTF-8 or invalid JSON errors
+
+Direct GGUF input is unsupported by this launcher. The previous scanner listed
+GGUF files, after which Transformers tried to read the binary file as JSON.
+Use a Hugging Face-format model directory or repository ID with `config.json`
+and compatible Safetensors, AWQ, or GPTQ weights. The current launcher rejects
+GGUF paths immediately with a clear explanation.
 
 ### Filesystem KV cache is growing or is not reused after a restart
 
