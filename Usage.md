@@ -1,6 +1,6 @@
 # Usage
 
-How to actually run vLLM v0.26.0 on Windows after installing it. Three
+How to actually run vLLM v0.27.1 on Windows after installing it. Three
 modes covered: **(A)** Python embedding, **(B)** OpenAI-compatible HTTP
 server via `vllm_launcher.py`, **(C)** the raw `vllm serve` upstream
 CLI.
@@ -85,7 +85,7 @@ python vllm_launcher.py ^
     --host 127.0.0.1 ^
     --gpu-memory-utilization 0.85 ^
     --max-model-len 2048 ^
-    --max-num-seqs 64 ^
+    --max-num-seqs 4 ^
     --trust-remote-code
 ```
 
@@ -99,10 +99,10 @@ python vllm_launcher.py ^
 | `--max-num-seqs` | 64 (1 with `--turing-compat`) | Concurrent request limit |
 | `--max-num-batched-tokens` | auto (2048 with `--turing-compat`) | Tokens per forward pass |
 | `--enforce-eager` | False | Debug/compatibility option; disables compilation and CUDA graphs |
-| `--attention-backend` | (auto) | Force `TRITON_ATTN` when automatic selection is not compatible |
-| `--kv-cache-dtype` | (auto) | Use `float16` on Turing when automatic KV selection fails |
-| `--block-size` | (auto) | Conservative choices are 16 or 32 |
-| `--turing-compat` | False | RTX 20xx/SM 7.5 profile: Triton attention, float16 KV, 32-token blocks, eager mode, 0.89 GPU utilization, one sequence, 2,048 batched tokens |
+| `--attention-backend` | (auto) | Force a backend such as `TRITON_ATTN`; useful on RTX 20xx/Turing |
+| `--kv-cache-dtype` | (auto) | KV-cache storage dtype; use `float16` on Turing when auto selection fails |
+| `--block-size` | (auto) | KV-cache block size; `16` or `32` are conservative compatibility choices |
+| `--turing-compat` | False | RTX 20xx/SM 7.5 profile: `TRITON_ATTN`, float16 KV, block 32, eager mode, 0.89 GPU utilization, one sequence, and 2,048 batched tokens |
 | `--gpu-id` | (none) | Which GPU to pin to; otherwise preserve the current CUDA visibility |
 | `--enable-prefix-caching` | (not forced) | Explicitly enable common-prefix reuse; otherwise use vLLM's default |
 | `--task` | "generate" | "generate" or "embed" |
@@ -116,25 +116,33 @@ python vllm_launcher.py ^
 
 ### RTX 20xx / Turing (SM 7.5)
 
-The v0.26.0 release wheel contains SM 7.5 code. Some newer attention and
-CUDA-graph paths are not available on Turing, so start with the compatibility
-profile and conservative resource limits:
+The v0.27.1 Windows release wheel contains CUDA code for SM 7.5, but
+some newer attention and CUDA-graph paths are not available on Turing. If the
+integrated launcher reports an unsupported architecture, start with its
+compatibility profile:
 
 ```bat
 launch.bat --model cyankiwi/Qwen3.5-9B-AWQ-4bit --gpu-id 0 --turing-compat
 ```
 
-The profile now applies the values confirmed on the issue #14 reporter's
-11-GB RTX 2080 Ti: `TRITON_ATTN`, float16 KV cache, 32-token blocks,
-`--enforce-eager`, 0.89 GPU utilization, one sequence, and 2,048 batched
-tokens. Explicit values still win; the default context is 8,192.
+The profile applies the settings confirmed by the issue #14 reporter on an
+11-GB RTX 2080 Ti: `TRITON_ATTN`, `float16` KV cache, 32-token blocks,
+`--enforce-eager`, 0.89 GPU utilization, one sequence, and a 2,048-token batch
+cap. The default context remains 8,192. Every explicit command-line value
+overrides the profile.
 
-GPU utilization is the vLLM budget ceiling. Raise it when weights fit but KV
-memory is negative and the GPU has free VRAM; reduce context, sequences, and
-batched tokens to lower demand. Direct `.gguf` files are unsupported—use a
-Hugging Face-format model directory or ID with `config.json` and compatible
-Safetensors, AWQ, or GPTQ weights. `launch.bat` sets
-`CUDA_DEVICE_ORDER=PCI_BUS_ID`, so `--gpu-id` follows `nvidia-smi`.
+`--gpu-memory-utilization` is a budget ceiling, not simply extra allocation.
+If the weights load but vLLM reports a negative or unavailable KV-cache budget,
+raise it when the GPU has free VRAM. Reduce `--max-model-len`,
+`--max-num-seqs`, and `--max-num-batched-tokens` to reduce demand. Lower GPU
+utilization only when you need to reserve VRAM for another application.
+`launch.bat` sets `CUDA_DEVICE_ORDER=PCI_BUS_ID`, so `--gpu-id` follows the
+order shown by `nvidia-smi`.
+
+Direct `.gguf` files are not accepted. Use a Hugging Face-format directory or
+repository ID containing `config.json` and compatible Safetensors, AWQ, or GPTQ
+weights. The launcher rejects `.gguf` paths before Transformers can misreport
+the binary file as invalid UTF-8 JSON.
 
 ### Experimental KV offload
 
@@ -182,7 +190,7 @@ Important limits:
   feature set. Remote/distributed cache, P2P, NIXL, GDS, and object-store modes
   are not supported by this Windows release.
 
-See [Windows KV Offload](Windows-KV-Offload)
+See [lmcache-inspired-windows-kv-cache.md](lmcache-inspired-windows-kv-cache.md)
 for the design history, validation evidence, and remaining roadmap.
 
 ### Endpoints
@@ -242,7 +250,7 @@ Then load-balance with nginx or your own router.
 
 ## (C) Upstream `vllm serve`
 
-vLLM v0.25.1 ships an OpenAI-compatible server out of the box at
+vLLM v0.27.1 ships an OpenAI-compatible server out of the box at
 `vllm serve`. It works on Windows after the patches are applied:
 
 ```bat
@@ -279,11 +287,17 @@ For a 24 GB GPU loading a 14B AWQ-4bit model:
 For longer contexts, drop `max_num_seqs` to give each sequence more KV
 budget. For high concurrency, drop `max_model_len`.
 
-If you see `OutOfMemoryError`:
-1. Lower `gpu_memory_utilization` by 0.1
-2. Drop `max_num_seqs` and `max_model_len`
-3. Close other GPU processes and ensure the Windows pagefile is enabled
-4. Switch to a compressed KV dtype only if its documented throughput cost is acceptable
+If you see `No available memory for the cache blocks` after the weights load:
+
+1. Raise `gpu_memory_utilization` if `nvidia-smi` shows free VRAM.
+2. Drop `max_num_seqs`, `max_num_batched_tokens`, and `max_model_len`.
+3. Close other GPU processes and ensure the Windows pagefile is enabled.
+4. Use a smaller or more strongly quantized model if the weights consume most
+   of the card.
+
+For a CUDA out-of-memory error caused by competing applications, close those
+applications or lower the vLLM budget. Compressed KV formats can extend context
+capacity, but use them only when their documented throughput cost is acceptable.
 
 ---
 
@@ -302,13 +316,13 @@ If you see `OutOfMemoryError`:
 **Throughput note**: all 6 TQ methods currently run with PyTorch-only
 encode/decode (no fused Triton kernel). Throughput drops ~30-300×
 depending on the method. Memory savings are real, throughput cost is
-the trade-off until the kernels get fused. See [Multi-TurboQuant](Multi-TurboQuant#throughput-cost).
+the trade-off until the kernels get fused. See [turboquant.md](turboquant.md#throughput-cost).
 
 ---
 
 ## See also
 
-- [Install](Install) — install or build first
-- [Troubleshooting](Troubleshooting) — common errors
-- [Multi-TurboQuant](Multi-TurboQuant) — how the compression methods work
-- [Benchmarks](Benchmarks) — real numbers
+- [install.md](install.md) — install or build first
+- [troubleshooting.md](troubleshooting.md) — common errors
+- [turboquant.md](turboquant.md) — how the compression methods work
+- [benchmarks.md](benchmarks.md) — real numbers

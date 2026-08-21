@@ -4,15 +4,16 @@
 CUDA, Triton, and KV-cache extensions. No WSL, Docker, or Linux VM required.**
 
 The current release is
-**[vLLM 0.26.0 for Windows](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)**.
-It targets CPython 3.13, PyTorch 2.11.0+cu128, CUDA 12.8, and NVIDIA
-SM 7.5/8.6/8.9/12.0 GPUs. The v0.26.0 release is published with both wheel
+**[vLLM 0.27.1 for Windows](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)**.
+It targets CPython 3.13, PyTorch 2.13.0+cu130, CUDA 13.0, and NVIDIA
+SM 7.5/8.6/8.9/12.0 GPUs. The v0.27.1 release is published with both wheel
 assets attached.
 
 It includes:
 
-- A pre-built `cp313-win_amd64` wheel, the historical Windows patchset, and a
-  reproducible v0.26.0 build workflow.
+- A pre-built `cp313-win_amd64` wheel, the exact
+  `vllm-windows-v10.patch` source delta, and a reproducible v0.27.1 build
+  workflow.
 - The OpenAI-compatible API server, Rust frontend/tool parser, FlashAttention
   payloads, and native CUDA extensions.
 - Ten KV-cache compression formats: six Multi-TurboQuant methods plus four
@@ -29,46 +30,45 @@ It includes:
 
 | Page | Contents |
 |---|---|
-| **[v0.26.0 release](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)** | Release wheel, hash, release notes, and downloads |
+| **[v0.27.1 release](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)** | Release wheels, hashes, release notes, and downloads |
 | [Install](Install) | Portable installer, manual wheel install, or source prerequisites |
 | [Usage](Usage) | Python embedding, OpenAI HTTP server, and KV-offload options |
 | [Windows KV Offload](Windows-KV-Offload) | Design, LMCache inspiration, evidence, limitations, and roadmap |
 | [Multi-TurboQuant](Multi-TurboQuant) | All KV-cache compression methods and their trade-offs |
 | [Benchmarks](Benchmarks) | Model loading, cache capacity, and throughput results |
-| [Build from source](Build) | Compile the v0.26.0 source in the v2 workspace; historical patch notes included |
+| [Build from source](Build) | Compile the v0.27.1 source in the v2 workspace or apply the v10 patch |
 | [Architecture](Architecture) | Patch, wheel, launcher, and runtime structure |
 | [Troubleshooting](Troubleshooting) | Common installation, build, model, and runtime errors |
 
 ## Current validation
 
-The `0.26.0+cu128` release wheel was validated after installation from the
+The final `0.27.1` release wheel was validated after installation from the
 v2 build workspace. It contains native SM 7.5/8.6/8.9/12.0 code and the Rust,
 FlashAttention, and Windows KV-offload payloads.
 
 | Artifact | Size | SHA-256 |
 |---|---:|---|
-| `vllm-0.26.0+cu128-cp313-cp313-win_amd64.whl` | 389,473,142 bytes | `a9fd2e5752d885a03c28aaa25472b9cdbe8685b4d3ed1a7ce3999803f0179658` |
+| `vllm-0.27.1-cp313-cp313-win_amd64.whl` | 239,025,534 bytes | `7c13ed44e94694478bdd4f5fcca23e2d66ba1e8fa9bccad9fddb8651d1b2447b` |
 
 | Validation | Result |
 |---|---|
-| Direct Qwen3-14B AWQ HTTP smoke test on RTX 3090 | **HTTP 200** |
-| Integrated launcher smoke test on RTX 3060 | **HTTP 200** with Turing profile |
-| Qwen3.5-9B AWQ model load on RTX 2080 Ti | **Confirmed by issue #14 reporter**; inference response pending |
-| Regression/release checks | **23 tests, 19 subtests passed** |
-| Issue #14 launcher/verifier follow-up | **27 tests passed**; wheel contents, size, and SHA-256 revalidated |
-| Low-level GPU transfer matrix (previous stable) | **24/24 passed** |
-| CPU LRU and ARC | Each restored 1,440 of 1,451 prompt tokens with exact output |
-| Forced filesystem LRU | 1.359 s cold, 1.017 s restore, exact output |
-| Forced filesystem ARC | 1.365 s cold, 0.763 s restore, exact output |
-| New-process persistent LRU reuse | 0.963 s, 1,440 cached tokens, exact output |
-| Installed release-wheel persistent reuse | 0.806 s, 1,440 cached tokens, exact output |
+| Qwen3.5-9B GPTQ OpenAI-compatible API on RTX 3090 | **3/3 requests passed** |
+| Integrated Windows launcher | **HTTP 200** health and chat completion; 2.918 s request |
+| Multi-TurboQuant GPU paths | **6/6 cache formats passed** write/decode |
+| Prefix-cache metrics | **1,056 hits / 2,952 prompt tokens (35.77%)** |
+| CPU LRU restore | 1,056 / 1,452 cached tokens; exact output |
+| Forced filesystem LRU restore | 1,056 / 1,452 cached tokens; exact output |
+| Fresh-process persistent reuse | First request hit 1,056 cached tokens; exact output |
+| Focused Windows source regressions | **80 passed, 1 expected skip, 0 failed** |
+| Repository release contracts | **24 tests passed** |
+| Wheel archive/payload/RECORD validation | **Passed** |
 
 These are focused compatibility/correctness measurements from one machine and
 model, not broad benchmark distributions or performance guarantees. The
-v0.25.1 filesystem tests forced the target prefix beyond the configured 256 MiB
-RAM tier before restoring it. The exact Qwen3.5-9B GPTQ checkpoint still has a
-Transformers/vLLM config-name mismatch. Direct GGUF files are not supported by
-the Windows launcher; use a Hugging Face-format model with compatible weights.
+filesystem test forced eviction from RAM before restoring from disk and then
+confirmed reuse after a fresh engine start. Direct GGUF files are not supported
+by the Windows launcher; use a Hugging Face-format model with compatible
+weights.
 
 ## LMCache relationship
 
@@ -87,7 +87,8 @@ implemented scope and possible next steps.
 
 | Release | vLLM | Python / CUDA | Notable additions |
 |---|---|---|---|
-| **[v0.26.0-win-cu128 (latest)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128)** | 0.26.0 | 3.13 / 12.8 | SM 7.5/8.6/8.9/12.0, Turing profile, current wheel |
+| **[v0.27.1-win-cu130 (latest)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)** | 0.27.1 | 3.13 / 13.0 | Torch 2.13, Qwen3.5 GPU validation, v10 source patch, persistent KV tiers |
+| [v0.26.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128) | 0.26.0 | 3.13 / 12.8 | SM 7.5/8.6/8.9/12.0 and Turing profile |
 | [v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128) | 0.25.1 | 3.13 / 12.8 | CPU/filesystem KV offload and persistent reuse |
 | [v0.24.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.24.0-win-cu128) | 0.24.0 | 3.13 / 12.8 | Rust tool parser and packaging fixes |
 | [v0.23.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.23.0-win-cu128) | 0.23.0 | 3.13 / 12.8 | Rust frontend |
