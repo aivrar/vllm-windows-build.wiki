@@ -6,6 +6,12 @@ exact `vllm-windows-v10.patch`, installer, launcher, validation contract, and
 release documentation. The older v0.25.1 patch workflow is retained below as
 historical reference.
 
+**Blackwell FP8/NVFP4:** the published v10 snapshot retains the backend-selection
+and FP8 LM-head bugs found in issue #16. Rebuilding it alone does not fix them
+or enable the omitted native SM120 kernels. The
+[documented workaround](Troubleshooting#blackwell-fp8-nvfp4) can be applied
+to the existing v0.27.1 installation without a native rebuild.
+
 ## Current v0.27.1 build (v2 workspace)
 
 The v2 tree is based on upstream v0.27.1 and compiles CUDA targets
@@ -37,7 +43,7 @@ SHA-256: 7c13ed44e94694478bdd4f5fcca23e2d66ba1e8fa9bccad9fddb8651d1b2447b
 
 Run `python tests\test_wheel_contents.py` against that file before release.
 The complete source snapshot, native changes, exact build log, and GPU
-validation are recorded in [v0.27.1-build-candidate.md](v0.27.1-build-candidate.md).
+validation are recorded in [v0.27.1-build-candidate.md](https://github.com/aivrar/vllm-windows-build/blob/master/docs/v0.27.1-build-candidate.md).
 
 The public source delta can be applied to a clean upstream tree with:
 
@@ -47,7 +53,7 @@ git apply --check ..\vllm-windows-v10.patch
 git apply ..\vllm-windows-v10.patch
 ```
 
-For install-only usage, see [install.md](install.md).
+For install-only usage, see [install.md](Install).
 
 ## Historical v0.25.1 patch workflow
 

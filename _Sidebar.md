@@ -18,6 +18,7 @@
 
 - [Architecture](Architecture)
 - [Troubleshooting](Troubleshooting)
+- [Blackwell FP8/NVFP4 workaround](Troubleshooting#blackwell-fp8-nvfp4)
 - [Main repository](https://github.com/aivrar/vllm-windows-build)
 
 #### Releases

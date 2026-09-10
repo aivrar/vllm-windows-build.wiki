@@ -9,6 +9,12 @@ It targets CPython 3.13, PyTorch 2.13.0+cu130, CUDA 13.0, and NVIDIA
 SM 7.5/8.6/8.9/12.0 GPUs. The v0.27.1 release is published with both wheel
 assets attached.
 
+> **Blackwell FP8/NVFP4:** SM 12.0 support in this wheel does not include
+> native Blackwell FP4 acceleration. Issue #16's mixed FP8/NVFP4 model needs
+> a Marlin setting and a manual Python fix. Follow the
+> [confirmed workaround](Troubleshooting#blackwell-fp8-nvfp4);
+> the published wheel and installer do not apply it automatically.
+
 It includes:
 
 - A pre-built `cp313-win_amd64` wheel, the exact
@@ -39,6 +45,7 @@ It includes:
 | [Build from source](Build) | Compile the v0.27.1 source in the v2 workspace or apply the v10 patch |
 | [Architecture](Architecture) | Patch, wheel, launcher, and runtime structure |
 | [Troubleshooting](Troubleshooting) | Common installation, build, model, and runtime errors |
+| [Blackwell FP8/NVFP4 workaround](Troubleshooting#blackwell-fp8-nvfp4) | Issue #16 symptoms, existing-wheel fix, and native FP4 limitations |
 
 ## Current validation
 
@@ -69,6 +76,14 @@ filesystem test forced eviction from RAM before restoring from disk and then
 confirmed reuse after a fresh engine start. Direct GGUF files are not supported
 by the Windows launcher; use a Hugging Face-format model with compatible
 weights.
+
+**Post-release Blackwell confirmation:** the issue #16 reporter served
+`unsloth/Qwen3.8-27B-NVFP4` on an RTX PRO 5000 Blackwell (48 GB, SM 12.0),
+Windows 11 Pro, with compilation, CUDA graphs, and a successful chat request.
+That test used the existing v0.27.1 wheel plus the
+[Marlin setting and Python edit](Troubleshooting#blackwell-fp8-nvfp4).
+It confirms the fallback for that configuration; native FP4 performance,
+reference-model accuracy, and other Blackwell configurations remain unvalidated.
 
 ## LMCache relationship
 

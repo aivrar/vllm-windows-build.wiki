@@ -9,6 +9,11 @@ Two paths:
 - **Install the pre-built wheel**: no compiler needed; recommended for most users.
 - **Build from source**: requires Visual Studio 2022, CUDA 13.0, Python 3.13, and patience.
 
+**Blackwell FP8/NVFP4:** installing v0.27.1 does not provide native Blackwell
+FP4 acceleration or automatically apply issue #16's startup fix. Affected users
+need the [Marlin setting and Python edit](Troubleshooting#blackwell-fp8-nvfp4)
+after installation. This workaround uses the existing wheel.
+
 `install.bat` handles the wheel path end to end. The current source build is
 driven by `build_cu130_py313_v0.27.1.bat` in `E:\vllm-windows-build-v2`.
 
@@ -130,7 +135,7 @@ git -C vllm-source-v0.27.1 describe --tags --always
 The v2 tree contains the native Windows changes and compiled artifacts used by
 the release, so do not apply another patch on top of it. To start from a clean
 upstream v0.27.1 checkout instead, apply the current
-`vllm-windows-v10.patch` as documented in [build.md](build.md).
+`vllm-windows-v10.patch` as documented in [build.md](Build).
 
 ### Build
 
@@ -191,4 +196,4 @@ set CUDA_DEVICE_ORDER=PCI_BUS_ID
 set CUDA_VISIBLE_DEVICES=0
 ```
 
-For more, see [troubleshooting.md](troubleshooting.md).
+For more, see [troubleshooting.md](Troubleshooting).

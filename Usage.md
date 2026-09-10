@@ -5,6 +5,11 @@ modes covered: **(A)** Python embedding, **(B)** OpenAI-compatible HTTP
 server via `vllm_launcher.py`, **(C)** the raw `vllm serve` upstream
 CLI.
 
+**Using an FP8/NVFP4 model on Blackwell?** Read the
+[v0.27.1 workaround](Troubleshooting#blackwell-fp8-nvfp4) before launching.
+The confirmed model needs a Marlin setting and a Python edit, and runs through
+the fallback without native FP4 acceleration.
+
 ---
 
 ## (A) Python embedding
@@ -17,7 +22,7 @@ import os
 os.environ["VLLM_HOST_IP"] = "127.0.0.1"
 
 # Make sure CUDA + torch DLLs are findable
-os.add_dll_directory(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8\bin")
+os.add_dll_directory(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.0\bin")
 os.add_dll_directory(r"C:\path\to\venv\Lib\site-packages\torch\lib")
 
 from vllm import LLM, SamplingParams
@@ -190,7 +195,7 @@ Important limits:
   feature set. Remote/distributed cache, P2P, NIXL, GDS, and object-store modes
   are not supported by this Windows release.
 
-See [lmcache-inspired-windows-kv-cache.md](lmcache-inspired-windows-kv-cache.md)
+See [lmcache-inspired-windows-kv-cache.md](Windows-KV-Offload)
 for the design history, validation evidence, and remaining roadmap.
 
 ### Endpoints
@@ -316,13 +321,13 @@ capacity, but use them only when their documented throughput cost is acceptable.
 **Throughput note**: all 6 TQ methods currently run with PyTorch-only
 encode/decode (no fused Triton kernel). Throughput drops ~30-300×
 depending on the method. Memory savings are real, throughput cost is
-the trade-off until the kernels get fused. See [turboquant.md](turboquant.md#throughput-cost).
+the trade-off until the kernels get fused. See [turboquant.md](Multi-TurboQuant#throughput-cost).
 
 ---
 
 ## See also
 
-- [install.md](install.md) — install or build first
-- [troubleshooting.md](troubleshooting.md) — common errors
-- [turboquant.md](turboquant.md) — how the compression methods work
-- [benchmarks.md](benchmarks.md) — real numbers
+- [install.md](Install) — install or build first
+- [troubleshooting.md](Troubleshooting) — common errors
+- [turboquant.md](Multi-TurboQuant) — how the compression methods work
+- [benchmarks.md](Benchmarks) — real numbers
