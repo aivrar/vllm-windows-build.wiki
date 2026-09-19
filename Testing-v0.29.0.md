@@ -1,5 +1,7 @@
 # Testing the vLLM 0.29.0 Windows candidate
 
+For Python 3.14 / CUDA 13.2, use the [separate variant and installer](Testing-Python-3.14-CUDA-13.2). This page covers Python 3.13 / CUDA 13.0.
+
 Download the **Source code (zip)** from [v0.29.0-win-cu130-rc1](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.29.0-win-cu130-rc1), extract it into a new directory and run `install.bat`. Use that tag's installer; `master` continues to install stable 0.27.1.
 
 Version 0.27.1 remains the stable release. The 0.29.0 candidate updates upstream vLLM and includes the Marlin fallback fixes needed for issue #16's mixed NVFP4/FP8 checkpoint. Only the vLLM wheel is rebuilt; the Multi-TurboQuant 0.1.0 companion remains unchanged.

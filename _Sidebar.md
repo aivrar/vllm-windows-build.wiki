@@ -5,7 +5,8 @@
 #### Getting started
 
 - [Install](Install)
-- [Test v0.29.0 prerelease](Testing-v0.29.0)
+- [Test v0.29.0: Python 3.13 / cu130](Testing-v0.29.0)
+- [Test v0.29.0: Python 3.14 / cu132](Testing-Python-3.14-CUDA-13.2)
 - [Usage](Usage)
 - [Build from source](Build)
 
