@@ -1,6 +1,9 @@
 # Build From Source
 
-The current release build is vLLM 0.27.1. The native compile and wheel
+> **Choose a release:** [Stable 0.27.1 or either 0.29.0 prerelease](Releases), with Python/CUDA versions, matching installers and source-build guidance.
+> This page?s detailed instructions describe stable 0.27.1. Follow the selected prerelease?s own instructions for 0.29.0.
+
+The current stable release build is vLLM 0.27.1. The native compile and wheel
 assembly live in `E:\vllm-windows-build-v2`; this repository contains the
 exact `vllm-windows-v10.patch`, installer, launcher, validation contract, and
 release documentation. The older v0.25.1 patch workflow is retained below as

@@ -1,5 +1,7 @@
 # Troubleshooting
 
+> **Choose a release:** [Stable 0.27.1 or either 0.29.0 prerelease](Releases), with Python/CUDA versions, matching installers and source-build guidance.
+
 Common errors when building or running the native Windows vLLM releases.
 
 ## Runtime errors

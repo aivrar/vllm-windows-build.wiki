@@ -1,5 +1,7 @@
 # vllm-windows-build wiki
 
+> **Choose a release:** [Stable 0.27.1 or either 0.29.0 prerelease](Releases), with Python/CUDA versions, matching installers and source-build guidance.
+
 **Native Windows builds of [vLLM](https://github.com/vllm-project/vllm) with
 CUDA, Triton, and KV-cache extensions. No WSL, Docker, or Linux VM required.**
 
