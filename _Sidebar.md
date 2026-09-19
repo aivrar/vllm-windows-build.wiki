@@ -5,6 +5,7 @@
 #### Getting started
 
 - [Install](Install)
+- [Test v0.29.0 prerelease](Testing-v0.29.0)
 - [Usage](Usage)
 - [Build from source](Build)
 

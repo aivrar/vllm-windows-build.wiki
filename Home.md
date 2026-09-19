@@ -3,7 +3,9 @@
 **Native Windows builds of [vLLM](https://github.com/vllm-project/vllm) with
 CUDA, Triton, and KV-cache extensions. No WSL, Docker, or Linux VM required.**
 
-The current release is
+**Optional prerelease:** [Test vLLM 0.29.0](Testing-v0.29.0), including the issue #16 Marlin fallback fixes. Blackwell validation is pending; native Blackwell FP4 is not added.
+
+The current stable release is
 **[vLLM 0.27.1 for Windows](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)**.
 It targets CPython 3.13, PyTorch 2.13.0+cu130, CUDA 13.0, and NVIDIA
 SM 7.5/8.6/8.9/12.0 GPUs. The v0.27.1 release is published with both wheel
