@@ -1,5 +1,8 @@
 # Choose a Windows release
 
+> **Launcher correction (2026-09-20, Python 3.14/cu132 only):** Download [the corrected launch.bat](https://github.com/aivrar/vllm-windows-build/releases/download/v0.29.0-win-cu132-py314-rc1/launch.bat) and replace `launch.bat` in your extracted installation directory. This also applies to fresh installs from the rc1 Source code ZIP. It fixes unnecessary installer reruns caused by Python 3.13 file checks. No wheel reinstall or rebuild is needed. It does not fix the separate TorchCodec/FFmpeg DLL popup.
+
+
 | Channel | vLLM | Installer Python | Torch / CUDA | Release |
 |---|---|---|---|---|
 | **Stable / Latest** | 0.27.1 | 3.13.14 | 2.13.0+cu130 / 13.0 | [Stable](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130) |
