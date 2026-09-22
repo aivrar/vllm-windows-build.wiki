@@ -7,7 +7,7 @@
 - [Choose a release / Python version](Releases)
 - [Install](Install)
 - [Test v0.29.0: Python 3.13 / cu130](Testing-v0.29.0)
-- [Test v0.29.0: Python 3.14 / cu132](Testing-Python-3.14-CUDA-13.2)
+- [v0.29.0 release: Python 3.14 / cu132](Testing-Python-3.14-CUDA-13.2)
 - [Usage](Usage)
 - [Build from source](Build)
 
@@ -23,9 +23,13 @@
 - [Troubleshooting](Troubleshooting)
 - [Blackwell FP8/NVFP4 workaround](Troubleshooting#blackwell-fp8-nvfp4)
 - [Main repository](https://github.com/aivrar/vllm-windows-build)
+- [Changelog](https://github.com/aivrar/vllm-windows-build/blob/master/CHANGELOG.md)
+- [Contributing](https://github.com/aivrar/vllm-windows-build/blob/master/CONTRIBUTING.md)
 
 #### Releases
 
+- [v0.29.0-win-cu132-py314 (regular)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.29.0-win-cu132-py314)
+- [v0.29.0-win-cu130-rc1 (prerelease)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.29.0-win-cu130-rc1)
 - [v0.27.1-win-cu130 (latest)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)
 - [v0.26.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128) (previous release)
 - [v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128)

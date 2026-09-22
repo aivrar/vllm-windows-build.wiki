@@ -47,7 +47,7 @@ Main categories:
 - KV offload: Windows-safe DMA, shared mmap, filesystem I/O/cache paths,
   native `fs_io_C.pyd`, CPU LRU/ARC, and tiered persistent storage.
 
-See [build.md](build.md) for the current build flow.
+See [Build](Build) for the current build flow.
 
 The 0.27.1 setup path packages the locally precompiled native and optimized
 Rust artifacts without downloading an upstream Linux wheel.

@@ -5,12 +5,12 @@ run. It is useful for understanding the local TQ memory/throughput tradeoff,
 but it is not a v0.27.1 performance claim. The current v0.27.1 wheel has
 measured Qwen3.5 GPTQ API, prefix-cache, CPU-LRU, filesystem-restore, and
 persistent-restart results on an RTX 3090; no broad Multi-TurboQuant sweep was
-rerun. See the [0.27.1 build record](v0.27.1-build-candidate.md) and current
-[install requirements](install.md).
+rerun. See the [0.27.1 build record](https://github.com/aivrar/vllm-windows-build/blob/master/docs/v0.27.1-build-candidate.md) and current
+[install requirements](Install).
 
 All numbers below are from the same historical hardware run with
 the same settings, varying only `kv_cache_dtype`. Source data is in
-[tests/](../tests/).
+[tests/](https://github.com/aivrar/vllm-windows-build/tree/master/tests).
 
 ## Hardware
 
