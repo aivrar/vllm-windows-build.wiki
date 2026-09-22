@@ -1,7 +1,7 @@
 # Install vLLM v0.27.1 on Windows
 
-> **Choose a release:** [Stable 0.27.1 or either 0.29.0 prerelease](Releases), with Python/CUDA versions, matching installers and source-build guidance.
-> This page?s detailed instructions describe stable 0.27.1. Follow the selected prerelease?s own instructions for 0.29.0.
+> **Choose a release:** [the Windows releases](Releases), with Python/CUDA versions, matching installers and source-build guidance.
+> This page?s detailed instructions describe stable 0.27.1. Follow the selected variant's instructions for 0.29.0.
 
 > v0.27.1 is the current CUDA 13.0 release with native SM
 > 7.5/8.6/8.9/12.0 kernels. The locally built wheel is in

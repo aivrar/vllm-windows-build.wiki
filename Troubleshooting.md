@@ -1,11 +1,21 @@
 # Troubleshooting
 
-> **Choose a release:** [Stable 0.27.1 or either 0.29.0 prerelease](Releases), with Python/CUDA versions, matching installers and source-build guidance.
+> **Choose a release:** [the Windows releases](Releases), with Python/CUDA versions, matching installers and source-build guidance.
 
 Common errors when building or running the native Windows vLLM releases.
 
 ## Runtime errors
 
+### TorchCodec video DLL popup (Python 3.14 / CUDA 13.2)
+
+A popup naming `av_packet_side_data_get` can mean TorchCodec found an older or
+incompatible FFmpeg shared DLL before the intended one. A static `ffmpeg.exe`
+alone does not supply the shared `avcodec`/`avutil` DLLs. Keep compatible
+FFmpeg shared libraries together and expose that directory to the vLLM
+process; avoid mixing them with older DLLs from another video tool. The
+[issue #17 tester](https://github.com/aivrar/vllm-windows-build/issues/17)
+resolved the popup with compatible shared FFmpeg DLLs. This is separate from
+the corrected Python 3.14 launcher and does not require a new vLLM wheel.
 ### Blackwell FP8/NVFP4 startup failures (v0.27.1) <a id="blackwell-fp8-nvfp4"></a>
 
 **The published v0.27.1 wheel needs a workaround for the mixed FP8/NVFP4

@@ -1,6 +1,6 @@
 # Usage
 
-> **Choose a release:** [Stable 0.27.1 or either 0.29.0 prerelease](Releases), with Python/CUDA versions, matching installers and source-build guidance.
+> **Choose a release:** [the Windows releases](Releases), with Python/CUDA versions, matching installers and source-build guidance.
 
 How to actually run vLLM v0.27.1 on Windows after installing it. Three
 modes covered: **(A)** Python embedding, **(B)** OpenAI-compatible HTTP

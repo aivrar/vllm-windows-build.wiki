@@ -1,13 +1,13 @@
 # vllm-windows-build wiki
 
-> **Choose a release:** [Stable 0.27.1 or either 0.29.0 prerelease](Releases), with Python/CUDA versions, matching installers and source-build guidance.
+> **Choose a release:** [the Windows releases](Releases), with Python/CUDA versions, matching installers and source-build guidance.
 
 **Native Windows builds of [vLLM](https://github.com/vllm-project/vllm) with
 CUDA, Triton, and KV-cache extensions. No WSL, Docker, or Linux VM required.**
 
-**Optional prerelease:** [Test vLLM 0.29.0](Testing-v0.29.0), including the issue #16 Marlin fallback fixes. Blackwell validation is pending; native Blackwell FP4 is not added.
+**Optional prerelease:** [Test vLLM 0.29.0](Testing-v0.29.0), including the issue #16 Marlin fallback fixes. Native Blackwell FP4 is not added.
 
-**Python 3.14 / CUDA 13.2:** [Separate 0.29.0 testing build](Testing-Python-3.14-CUDA-13.2), with CPU TorchAudio and targeted RTX 3090 validation.
+**Python 3.14 / CUDA 13.2:** [Regular 0.29.0 release](Testing-Python-3.14-CUDA-13.2), with CPU TorchAudio and RTX 3090 / RTX 5090 validation.
 
 The current stable release is
 **[vLLM 0.27.1 for Windows](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)**.
