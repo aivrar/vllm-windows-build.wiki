@@ -31,7 +31,7 @@
 - [v0.29.0-win-cu132-py314 (regular)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.29.0-win-cu132-py314)
 - [v0.29.0-win-cu130-rc1 (prerelease)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.29.0-win-cu130-rc1)
 - [v0.27.1-win-cu130 (latest)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)
-- [v0.26.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128) (older stable)
+- [v0.26.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128) (older release)
 - [v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128)
 - [v0.24.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.24.0-win-cu128)
 - [v0.23.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.23.0-win-cu128)
