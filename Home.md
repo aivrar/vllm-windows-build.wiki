@@ -5,6 +5,8 @@
 **Native Windows builds of [vLLM](https://github.com/vllm-project/vllm) with
 CUDA, Triton, and KV-cache extensions. No WSL, Docker, or Linux VM required.**
 
+**vLLM 0.33.0:** regular releases for [Python 3.13 / CUDA 13.0](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.33.0-win-cu130) and [Python 3.14 / CUDA 13.2](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.33.0-win-cu132-py314) (CPU TorchAudio), validated on RTX 3090. Native Blackwell FP4 is not added.
+
 **Optional prerelease:** [Test vLLM 0.29.0](Testing-v0.29.0), including the issue #16 Marlin fallback fixes. Native Blackwell FP4 is not added.
 
 **Python 3.14 / CUDA 13.2:** [Regular 0.29.0 release](Testing-Python-3.14-CUDA-13.2), with CPU TorchAudio and RTX 3090 / RTX 5090 validation.
