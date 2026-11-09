@@ -6,8 +6,6 @@
 
 - [Choose a release / Python version](Releases)
 - [Install](Install)
-- [Test v0.29.0: Python 3.13 / cu130](Testing-v0.29.0)
-- [v0.29.0 release: Python 3.14 / cu132](Testing-Python-3.14-CUDA-13.2)
 - [Usage](Usage)
 - [Build from source](Build)
 
@@ -28,13 +26,14 @@
 
 #### Releases
 
-- [v0.33.0-win-cu130 (regular)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.33.0-win-cu130)
-- [v0.33.0-win-cu132-py314 (regular)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.33.0-win-cu132-py314)
-- [v0.29.0-win-cu132-py314 (regular)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.29.0-win-cu132-py314)
+- [v0.33.0-win-cu130 (latest)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.33.0-win-cu130)
+- [v0.33.0-win-cu132-py314 (Python 3.14)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.33.0-win-cu132-py314)
+- [v0.29.0-win-cu132-py314](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.29.0-win-cu132-py314)
 - [v0.29.0-win-cu130-rc1 (prerelease)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.29.0-win-cu130-rc1)
-- [v0.27.1-win-cu130 (latest)](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)
+- [v0.27.1-win-cu130](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.27.1-win-cu130)
 - [v0.26.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.26.0-win-cu128) (older release)
 - [v0.25.1-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.25.1-win-cu128)
 - [v0.24.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.24.0-win-cu128)
 - [v0.23.0-win-cu128](https://github.com/aivrar/vllm-windows-build/releases/tag/v0.23.0-win-cu128)
+- Older 0.29.0 testing notes: [Python 3.13](Testing-v0.29.0), [Python 3.14](Testing-Python-3.14-CUDA-13.2)
 - [All releases](https://github.com/aivrar/vllm-windows-build/releases)
